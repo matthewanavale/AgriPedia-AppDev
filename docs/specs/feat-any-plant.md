@@ -6,7 +6,7 @@ breaking: false
 what-hash:
 approved-by:
 approved-commit:
-atlas-rounds: 1
+atlas-rounds: 2
 ---
 
 # Spec: Track any plant, with a soil range that fits it
@@ -53,13 +53,19 @@ crop, and it finds the crop picture from the sensor ID.
 | D14 | The new screens use the Inter font, which is in the app. The design uses Bricolage Grotesque for titles. That font comes with the full redesign. | [doc: docs/UI-GUIDELINES.md] |
 | D15 | The new screens store the date as `MM/DD/YYYY`, the format that the app asks for today. | [code: lib/AnalysisPage.dart:293] |
 | D16 | On the Edit screen, an empty stored name must get a name before a save. A stored name with more than 40 characters can stay if the user does not change it. (A1) | [you] |
-| D17 | On the Home and Analysis cards, a long name shows on one line and ends with "…". The soil result and the advice always show in full. The cards that this change edits fit a 360 dp phone. (A2) | [you] |
+| D17 | On the Home and Analysis cards, a long name shows on one line and ends with "…". On the Home cards, the soil result and the advice always show in full. The cards that this change edits fit a 360 dp phone. (A2) | [you] |
 | D18 | After a failed scan, the user stays on the scanner and sees a message with a "Try again" button. "Try again" starts the scanner again, because the scanner ignores a repeat of the last code. (A3) | [you] |
-| D19 | The app keeps one live connection for each crop. (A4) | [you] |
+| D19 | The crop manager keeps one live connection for each crop. One live connection is one active Firebase listener on the sensor node, limited to the newest date. It replaces the three listeners of today. It does not read the full history. (A4, B1) | [you] |
 | D20 | The new soil result and advice replace `getSoilMoistureStatus` and `getSoilMoistureRecommendation`. The two old functions and their tests are removed. (A5) | [you] |
 | D21 | The dead `lib/SelectCrop.dart` entry in `aidlc.toml` stays. It has no effect, and `aidlc.toml` is a gate file. The new screen files match the `ui` glob `lib/*Page.dart`. (A6) | [you] |
 | D22 | The user cannot pick a future date on either screen. A future date that is already stored stays until the user picks a new date. (A7) | [you] |
 | D23 | The app reads one child of the sensor node to check that it has data. It does not read the full history. (A9) | [you] |
+| D24 | The back button on the Add screen goes to the Home page. It does not go back to the scanner, because the scanner ignores a repeat of the last code. (B2) | [you] |
+| D25 | The Home page scrolls, so that the user can always reach "Add Crop". The task list keeps its own scroll area. (B3) | [you] |
+| D26 | The soil result shows on the Home page only: on the crop card and on the soil task card. The Analysis card does not show it. (B5) | [you] |
+| D27 | The app can read a stored date only if it is a real date in the form month/day/year, with a year of four digits, from the year 2000. Other dates count as not readable. (B6) | [you] |
+| D28 | The bar on the Home crop card is removed. It is always green, also when the soil is too dry. (B7) | [you] |
+| D29 | The QR button at the top of the scanner is removed. It opens `/generate`, a page that does not exist. | [you] |
 
 ## Scope
 
@@ -75,6 +81,9 @@ crop, and it finds the crop picture from the sensor ID.
   - The width of the Home crop list, task list, and their empty cards. They
     are 370 dp wide today, which is known debt in `docs/UI-GUIDELINES.md`.
   - The live connections in `lib/CropManager.dart` (D19).
+  - The scroll of the Home page (D25).
+  - The known debt entry in `docs/UI-GUIDELINES.md`: the part about the Home
+    list width is removed, and the weather card part stays. (B9)
 - Out of scope:
   - Photos, manual entry of the sensor code, and the 7-day chart.
   - The rest of the redesign, and the scanner layout.
@@ -82,7 +91,8 @@ crop, and it finds the crop picture from the sensor ID.
   - Notifications. Soil notifications do not fire today, because the code
     looks for "High" and "Low" and the status text uses small letters. They
     must not start to fire because of this change.
-  - The raw soil number on the Dashboard page.
+  - The Dashboard page. It shows the raw soil number, and it opens its own live
+    connections on each visit. Both stay as they are. (B4)
   - The growing guides.
   - The weather card, and its part of the known debt.
   - The order of dates and times in `lib/CropManager.dart`. The app sorts them
@@ -95,14 +105,14 @@ crop, and it finds the crop picture from the sensor ID.
 `low` and `high` are the limits of the good range. `p` is the soil percent
 from D9. The first row that matches wins.
 
-| Condition | Soil result | Advice |
-| --- | --- | --- |
-| No valid number | No reading yet | Check that the sensor is on. |
-| `p < low - 10` | Too dry | Water now. |
-| `p < low` | A little dry | Water lightly. |
-| `p <= high` | Good | No need to water. |
-| `p <= high + 10` | A little wet | Wait before you water again. |
-| `p > high + 10` | Too wet | Stop watering. Let the soil drain. |
+| Condition | Soil result | Icon | Advice |
+| --- | --- | --- | --- |
+| No valid number | No reading yet | question mark | Check that the sensor is on. |
+| `p < low - 10` | Too dry | drop | Water now. |
+| `p < low` | A little dry | drop | Water lightly. |
+| `p <= high` | Good | check | No need to water. |
+| `p <= high + 10` | A little wet | waves | Wait before you water again. |
+| `p > high + 10` | Too wet | waves | Stop watering. Let the soil drain. |
 
 A `wet` plant cannot get "Too wet", because its limit is 100%. This is
 intended.
@@ -136,7 +146,8 @@ Add:
 - [ ] AC8. "Save crop" stores the sensor ID, the name, the date, and the soil
   need. The user goes back to the Home page, and the crop shows there.
 - [ ] AC9. The new crop shows readings without an app restart.
-- [ ] AC10. The back button on the Add screen stores nothing.
+- [ ] AC10. The back button on the Add screen stores nothing and goes to the Home
+  page. This applies to the system back button too.
 - [ ] AC11. Each failure in the table "Scan messages" shows its text and a "Try
   again" button. The user stays on the scanner. The app does not crash.
 - [ ] AC12. More scans of the same code during a check open only one screen.
@@ -149,7 +160,8 @@ Edit:
 - [ ] AC14. A stored date that the app cannot read shows as it is stored. The
   app keeps it until the user picks a new date.
 - [ ] AC27. For a stored date that is in the future or that the app cannot
-  read, the date picker opens on today and does not crash.
+  read, the date picker opens on today and does not crash. Test values:
+  `''`, `'5/3/24'`, `'02/30/2025'`, `'last week'`, and a date in the future.
 - [ ] AC28. A stored name with more than 40 characters saves with no change. If
   the user edits it, the 40-character limit applies.
 - [ ] AC15. The back button on the Edit screen changes nothing.
@@ -164,22 +176,27 @@ Both screens:
 Home and Analysis pages:
 - [ ] AC18. Two crops with the same soil value and different soil needs show
   different soil results.
-- [ ] AC19. The word "Condition" does not show. The soil result shows with an
-  icon and words.
+- [ ] AC19. The word "Condition" does not show. The soil result shows with the
+  icon and the words of the table.
 - [ ] AC20. Each crop shows the leaf icon, for every sensor ID.
 - [ ] AC21. A load of crops with dry soil and with wet soil sends no soil
   notification.
 - [ ] AC29. At 360 dp width, a 40-character name and the longest advice cause no
   overflow on the Home crop card, the four Home task cards, and the Analysis
   card. This is true at normal text size and at 200%. The name can end with
-  "…". The soil result and the advice show in full. A screen reader reads the
+  "…". On the Home cards, the soil result and the advice show in full. A screen reader reads the
   full name.
 
+- [ ] AC33. The full Home page, with three crops, has no overflow at 360×640, at
+  normal text size and at 200%. The user can scroll to "Add Crop" and press it.
+- [ ] AC34. The scanner has no QR button.
+
 Live connections:
-- [ ] AC30. Each crop has one live connection after the app loads, after a new
-  crop is added, and after the user leaves the Home tab and comes back.
-- [ ] AC31. When a newer date or time arrives, the app reads the new one and
-  closes the connection to the old one.
+- [ ] AC30. The fake Firebase source counts one active listener for each crop
+  after the app loads, after a new crop is added, and after the user leaves
+  the Home tab and comes back.
+- [ ] AC31. When a newer time or a newer date arrives, the crop shows the newest
+  reading. The number of active listeners does not change.
 - [ ] AC32. When the user removes a crop, its connection closes. The crop does
   not come back.
 
@@ -266,10 +283,10 @@ no control characters.
   Firebase source from outside, so that a test can give it a fake.
 - Widget: the scanner messages and the Add screen, with a fake sensor lookup and
   a fake scan; the Edit screen; the cards on the Home and Analysis pages
-  (AC18, AC19, AC20, AC29).
+  (AC18, AC19, AC20, AC29); the full Home page with a fake weather card (AC33).
 - Notifications: AC21, with a fake notification sender.
-- The Home page starts the weather and location services. Tests must build the
-  cards without the weather card, or use a fake.
+- The Home page starts the weather and location services. Tests must use a fake
+  weather card.
 - The old soil tests in `test/fuzzy_logic_test.dart` are replaced (D20).
 - Manual check before deploy: the release gate; one scan with a real sensor on
   Android; an update over an installed older version that has saved crops.
@@ -286,8 +303,8 @@ no control characters.
 ## Council status
 - [x] 1 branch
 - [x] 2 spec
-- [ ] 2a spec gate, round 1: REVISE (`docs/reviews/feat-any-plant-atlas-r1.md`)
-- [ ] 2a spec gate, round 2: pending (`docs/reviews/feat-any-plant-atlas-r2.md`)
+- [x] 2a spec gate, round 1: REVISE, 9 findings fixed (`docs/reviews/feat-any-plant-atlas-r1.md`)
+- [x] 2a spec gate, round 2: REVISE, no blockers, 10 findings fixed after the report (`docs/reviews/feat-any-plant-atlas-r2.md`)
 - [ ] 2a human approval: pending (`what-hash` not written)
 - [ ] 3 implementation plan
 - [ ] 4 failing tests (fail confirmed for the spec's reason)
@@ -296,4 +313,4 @@ no control characters.
 - [ ] 6a code gate: pending (`docs/reviews/feat-any-plant-argus-<lens>.md`)
 - [ ] 7 PR opened: pending
 - [ ] 8 CI green (CI runs by hand only; local results go in the PR body)
-Stopped at: 2a, before Atlas. Resume: /convene resume claude/affectionate-turing-dqd47w
+Stopped at: 2a, before the human approval. Resume: /convene resume claude/affectionate-turing-dqd47w
