@@ -14,6 +14,9 @@ class CropDataManager extends ChangeNotifier {
   /// One live connection for each sensor ID.
   final Map<String, StreamSubscription<Object?>> _connections = {};
 
+  /// The sensor IDs whose connection had an error or ended.
+  final Set<String> _failed = {};
+
   CropDataManager({SensorSource? source})
       : _source = source ?? FirebaseSensorSource();
 
@@ -31,17 +34,26 @@ class CropDataManager extends ChangeNotifier {
   void _syncConnections() {
     final ids = cropList.map((crop) => crop.devID).toSet();
     for (final id in _connections.keys.toList()) {
-      if (!ids.contains(id)) _connections.remove(id)?.cancel();
+      if (!ids.contains(id)) _disconnect(id);
     }
     for (final id in ids) {
       _connections.putIfAbsent(
         id,
         () => _source.watchNewestDate(id).listen(
               (data) => _onNewestDate(id, data),
-              onError: (Object e) => logger.e("Error reading sensor $id: $e"),
+              onError: (Object e) {
+                logger.e("Error reading sensor $id: $e");
+                _failed.add(id);
+              },
+              onDone: () => _failed.add(id),
             ),
       );
     }
+  }
+
+  void _disconnect(String id) {
+    _failed.remove(id);
+    _connections.remove(id)?.cancel();
   }
 
   /// Keeps the newest reading of [data], `{<date>: {<time>: <reading>}}`.
@@ -154,6 +166,8 @@ class CropDataManager extends ChangeNotifier {
       logger.d('No crops found in SharedPreferences.');
     }
     notifyListeners();
+    // A failed connection can be dead, so each load replaces it.
+    _failed.toList().forEach(_disconnect);
     _syncConnections();
   }
 
