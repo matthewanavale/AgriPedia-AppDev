@@ -54,6 +54,12 @@ The app has no login.
   exists.
 
 ## Workflow (follow this order for every change)
+> **CI is off for now (no budget).** `.github/workflows/ci.yml` runs only by
+> hand. Where a rule or a skill says "CI must pass" or "watch CI", run the
+> commands under "Commands" and this check locally, and put the results in the
+> PR body: `python scripts/council.py check --base origin/main --branch <branch> --adapter aidlc.toml`.
+> Do not wait for checks. The human reviewer confirms the results before merge.
+
 0. **Clarify first** — before any spec/code, surface every clarification and
    point of confusion up front and ask them in one batch. Ambiguous scope,
    non-falsifiable "done", unknown files/flows, competing readings, or anything

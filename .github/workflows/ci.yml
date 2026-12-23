@@ -2,11 +2,15 @@
 # FLUTTER_VERSION is the version that pubspec.lock resolves with.
 name: CI
 
+# Automatic runs are off for now (no CI budget). Start a run by hand from the
+# Actions tab. The `council` job needs a pull request event, so a manual run
+# skips it. To turn CI on again, replace `workflow_dispatch:` with:
+#   pull_request:
+#     branches: [main]
+#   push:
+#     branches: [main]
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
