@@ -90,8 +90,8 @@ file `test/app_lockout_test.dart` has 9 tests, and all 9 fail on `main`.
 
 ## Root cause
 
-- **S1.** `lib/main.dart:104` puts the content in a `Column` that does not
-  scroll. `lib/main.dart:106` gives the picture a fixed height of 580 dp. The
+- **S1.** `lib/main.dart:98` puts the content in a `Column` that does not
+  scroll. `lib/main.dart:100` gives the picture a fixed height of 580 dp. The
   text and the button need about 232 dp more, so the button ends at 811.5 dp.
 - **S2, load.** `lib/CropManager.dart:162` changes all entries in one
   `map(...).toList()`. The first entry that throws stops the statement, and
