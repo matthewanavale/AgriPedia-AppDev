@@ -228,7 +228,7 @@ out (D5).
 ## Council status
 - [x] 1 branch
 - [x] 2 spec
-- [ ] 2a spec gate, round 1: pending (`docs/reviews/feat-any-plant-atlas-r1.md`)
+- [ ] 2a spec gate, round 1: REVISE (`docs/reviews/feat-any-plant-atlas-r1.md`)
 - [ ] 2a human approval: pending (`what-hash` not written)
 - [ ] 3 implementation plan
 - [ ] 4 failing tests (fail confirmed for the spec's reason)
