@@ -14,7 +14,11 @@ import 'main.dart';
 
 
 class MyHomePage extends StatefulWidget {
-  const MyHomePage({Key? key}) : super(key: key);
+  final Widget? weatherCard;
+  final Future<void> Function({required String title, required String body})?
+      notify;
+
+  const MyHomePage({Key? key, this.weatherCard, this.notify}) : super(key: key);
 
   @override
   State<MyHomePage> createState() => Home();
@@ -97,6 +101,8 @@ class Home extends State<MyHomePage> {
   }
 
   Future<void> _showNotification({required String title, required String body}) async {
+    final notify = widget.notify;
+    if (notify != null) return notify(title: title, body: body);
     const AndroidNotificationDetails androidPlatformChannelSpecifics = AndroidNotificationDetails(
       'your_channel_id',
       'your_channel_name',
@@ -157,7 +163,7 @@ class Home extends State<MyHomePage> {
             const SizedBox(height: 15),
             taskList(cropDataManager),
             const SizedBox(height: 15),
-            const WeatherPage(),
+            widget.weatherCard ?? const WeatherPage(),
             const SizedBox(height: 15),
             addCropButton(cropDataManager),
           ],

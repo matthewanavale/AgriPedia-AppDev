@@ -1,5 +1,6 @@
 // crop_data.dart
 import 'dart:convert';
+import 'FuzzyLogic.dart';
 
 class CropData {
   String devID;
@@ -9,6 +10,7 @@ class CropData {
   String humidity;
   String lightIntensity;
   String soil;
+  SoilNeed soilNeed;
 
   CropData({
     required this.devID,
@@ -18,6 +20,7 @@ class CropData {
     required this.humidity,
     required this.lightIntensity,
     required this.soil,
+    this.soilNeed = SoilNeed.damp,
   });
 
   // Convert a CropData object into a map.
@@ -43,6 +46,7 @@ class CropData {
       humidity: map['humidity'],
       lightIntensity: map['lightIntensity'],
       soil: map['soil'],
+      soilNeed: SoilNeed.fromStored(map['soilNeed']),
     );
   }
 

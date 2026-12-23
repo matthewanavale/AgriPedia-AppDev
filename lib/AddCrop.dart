@@ -6,10 +6,17 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:quickalert/quickalert.dart';
 import 'CropData.dart';
 import 'CropManager.dart';
+import 'SensorSource.dart';
 import 'package:provider/provider.dart'; // Import Provider
 
 class AddCrop extends StatefulWidget {
-  const AddCrop({Key? key}) : super(key: key);
+  final SensorSource? source;
+  final Widget Function(
+    BuildContext context,
+    void Function(String? code) onCode,
+  )? scannerBuilder;
+
+  const AddCrop({Key? key, this.source, this.scannerBuilder}) : super(key: key);
 
   @override
   State<AddCrop> createState() => AddCropState();
@@ -34,7 +41,8 @@ class AddCropState extends State<AddCrop> {
           ),
         ],
       ),
-      body: MobileScanner(
+      // Empty code: the build step handles the code of the scanner.
+      body: widget.scannerBuilder?.call(context, (code) {}) ?? MobileScanner(
         controller: MobileScannerController(
           detectionSpeed: DetectionSpeed.noDuplicates,
           returnImage: true,

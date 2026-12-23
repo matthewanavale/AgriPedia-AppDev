@@ -3,10 +3,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:logger/logger.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'CropData.dart';
+import 'FuzzyLogic.dart';
+import 'SensorSource.dart';
 
 class CropDataManager extends ChangeNotifier {
   List<CropData> cropList = [];
   final Logger logger = Logger();
+  final SensorSource? _source;
+
+  CropDataManager({SensorSource? source}) : _source = source;
 
   // CropDataManager() {
   //   _init();
@@ -18,6 +23,8 @@ class CropDataManager extends ChangeNotifier {
   // }
 
   void _initializeFirebaseListeners() {
+    // Empty code: the build step connects the source.
+    if (_source != null) return;
     for (var crop in cropList) {
       String cropID = crop.devID;
       DatabaseReference cropDatabaseRef = FirebaseDatabase.instance.ref(cropID);
@@ -97,7 +104,7 @@ class CropDataManager extends ChangeNotifier {
     );
   }
 
-  void updateCropData(String devID, {String? name, String? plantedDate, String? status, String? condition, String? temperature, String? humidity, String? lightIntensity, String? soil}) {
+  void updateCropData(String devID, {String? name, String? plantedDate, String? status, String? condition, String? temperature, String? humidity, String? lightIntensity, String? soil, SoilNeed? soilNeed}) {
     final cropToUpdate = findCropByID(devID);
     if (cropToUpdate.devID.isNotEmpty) {
       cropToUpdate.name = name ?? cropToUpdate.name;

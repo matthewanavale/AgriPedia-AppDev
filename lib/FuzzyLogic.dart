@@ -1,6 +1,40 @@
+import 'package:flutter/material.dart' show IconData, Icons;
 
+/// The answer to the soil question. Empty code: the build step adds the values.
+enum SoilNeed {
+  dry,
+  damp,
+  wet;
+
+  int get low => 0;
+  int get high => 0;
+  String get label => '';
+  String get examples => '';
+
+  static SoilNeed fromStored(Object? value) => SoilNeed.values.first;
+}
+
+/// The words that compare the soil percent with the good range.
+/// Empty code: the build step adds the values.
+enum SoilResult {
+  noReading,
+  tooDry,
+  aLittleDry,
+  good,
+  aLittleWet,
+  tooWet;
+
+  String get label => '';
+  String get advice => '';
+  IconData get icon => Icons.circle;
+}
 
 class FuzzyLogic {
+  static int? soilPercent(String raw) => null;
+
+  static SoilResult soilResult(String raw, SoilNeed need) =>
+      SoilResult.noReading;
+
   // Global initialization
   static String tomatoSoilMoistureStatus = '';
   static String tomatoTemperatureStatus = '';
