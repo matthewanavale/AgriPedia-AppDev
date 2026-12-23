@@ -6,7 +6,7 @@ breaking: false
 what-hash:
 approved-by:
 approved-commit:
-atlas-rounds: 0
+atlas-rounds: 1
 ---
 
 # Spec: Track any plant, with a soil range that fits it
@@ -49,9 +49,17 @@ crop, and it finds the crop picture from the sensor ID.
 | D10 | An empty soil value, or one that is not a number, gives "No reading yet" and no watering advice. Today the app reads it as 0 and says "Please water heavily." A new crop has no reading, so this change must correct that. | [code: lib/HomePage.dart:572] |
 | D11 | A soil value with decimals is a valid number. | [general] |
 | D12 | The app saves a new crop only when the user presses "Save crop". Today the scan saves a crop with no name. | [code: lib/AddCrop.dart:82] |
-| D13 | The app reads the scanned sensor ID from Firebase one time, not as a stream. Today the stream stays open, closes screens later, and can add a deleted crop again. | [code: lib/AddCrop.dart:67] |
+| D13 | The scan check reads Firebase one time, not as a stream. Today the stream stays open, closes screens later, and can add a deleted crop again. | [code: lib/AddCrop.dart:67] |
 | D14 | The new screens use the Inter font, which is in the app. The design uses Bricolage Grotesque for titles. That font comes with the full redesign. | [doc: docs/UI-GUIDELINES.md] |
 | D15 | The new screens store the date as `MM/DD/YYYY`, the format that the app asks for today. | [code: lib/AnalysisPage.dart:293] |
+| D16 | On the Edit screen, an empty stored name must get a name before a save. A stored name with more than 40 characters can stay if the user does not change it. (A1) | [you] |
+| D17 | On the Home and Analysis cards, a long name shows on one line and ends with "…". The soil result and the advice always show in full. The cards that this change edits fit a 360 dp phone. (A2) | [you] |
+| D18 | After a failed scan, the user stays on the scanner and sees a message with a "Try again" button. "Try again" starts the scanner again, because the scanner ignores a repeat of the last code. (A3) | [you] |
+| D19 | The app keeps one live connection for each crop. (A4) | [you] |
+| D20 | The new soil result and advice replace `getSoilMoistureStatus` and `getSoilMoistureRecommendation`. The two old functions and their tests are removed. (A5) | [you] |
+| D21 | The dead `lib/SelectCrop.dart` entry in `aidlc.toml` stays. It has no effect, and `aidlc.toml` is a gate file. The new screen files match the `ui` glob `lib/*Page.dart`. (A6) | [you] |
+| D22 | The user cannot pick a future date on either screen. A future date that is already stored stays until the user picks a new date. (A7) | [you] |
+| D23 | The app reads one child of the sensor node to check that it has data. It does not read the full history. (A9) | [you] |
 
 ## Scope
 
@@ -62,7 +70,11 @@ crop, and it finds the crop picture from the sensor ID.
   - The leaf icon in place of the tomato and chili pictures on the Home page
     and the Analysis page.
   - Removal of code that this change makes useless: `lib/SelectCrop.dart` (no
-    code uses it), `getPlantCondition`, and the empty tomato and chili fields.
+    code uses it), `getPlantCondition`, the two old soil functions (D20), and
+    the empty tomato and chili fields.
+  - The width of the Home crop list, task list, and their empty cards. They
+    are 370 dp wide today, which is known debt in `docs/UI-GUIDELINES.md`.
+  - The live connections in `lib/CropManager.dart` (D19).
 - Out of scope:
   - Photos, manual entry of the sensor code, and the 7-day chart.
   - The rest of the redesign, and the scanner layout.
@@ -72,6 +84,11 @@ crop, and it finds the crop picture from the sensor ID.
     must not start to fire because of this change.
   - The raw soil number on the Dashboard page.
   - The growing guides.
+  - The weather card, and its part of the known debt.
+  - The order of dates and times in `lib/CropManager.dart`. The app sorts them
+    as text today, and this change keeps that.
+  - `assets/Tomato.png` and `assets/Chili.png`. No page uses them after this
+    change, but the files stay for a later cleanup.
 
 ## Soil results
 
@@ -101,7 +118,7 @@ Soil logic:
   both sides of every limit in the table.
 - [ ] AC2. Raw 200 gives 0% and raw 800 gives 100%. Raw 100 gives 0% and raw
   900 gives 100%.
-- [ ] AC3. The values `''`, `'N/A'`, and `'abc'` give "No reading yet". The
+- [ ] AC3. The values `''`, `'N/A'`, `'abc'`, `'NaN'`, and `'Infinity'` give "No reading yet". The
   value `'500.5'` gives a result for 50%.
 
 Stored data:
@@ -110,7 +127,8 @@ Stored data:
 - [ ] AC5. An unknown or null `soilNeed` loads as `damp`, and the app does not
   crash.
 - [ ] AC6. A crop with `dry` or `wet` keeps its value after a save and a load,
-  and after a new sensor reading arrives.
+  and after a new sensor reading arrives from the crop manager or from the
+  Dashboard page.
 
 Add:
 - [ ] AC7. A scan of a sensor that has data opens the Add screen. No crop is
@@ -119,16 +137,21 @@ Add:
   need. The user goes back to the Home page, and the crop shows there.
 - [ ] AC9. The new crop shows readings without an app restart.
 - [ ] AC10. The back button on the Add screen stores nothing.
-- [ ] AC11. A sensor that the user already has, a sensor with no data, a code
-  that is empty or not a valid Firebase key, a failed read, and a read that
-  takes more than 10 seconds each show a message. The app does not crash.
+- [ ] AC11. Each failure in the table "Scan messages" shows its text and a "Try
+  again" button. The user stays on the scanner. The app does not crash.
 - [ ] AC12. More scans of the same code during a check open only one screen.
+- [ ] AC25. After "Try again", a scan of the same code starts a new check.
+- [ ] AC26. The scan check asks for one child of the sensor node only.
 
 Edit:
 - [ ] AC13. The Edit screen opens with the values of that crop. A save with no
-  change keeps every value.
+  change keeps every value. The one exception is an empty name (AC16).
 - [ ] AC14. A stored date that the app cannot read shows as it is stored. The
   app keeps it until the user picks a new date.
+- [ ] AC27. For a stored date that is in the future or that the app cannot
+  read, the date picker opens on today and does not crash.
+- [ ] AC28. A stored name with more than 40 characters saves with no change. If
+  the user edits it, the 40-character limit applies.
 - [ ] AC15. The back button on the Edit screen changes nothing.
 
 Both screens:
@@ -136,7 +159,7 @@ Both screens:
   this plant" next to the field and does not save. The app removes spaces at
   the ends. The limit is 40 characters.
 - [ ] AC17. On the Add screen, "Keep it damp" is selected and the date is
-  today. The user cannot pick a future date.
+  today. On both screens, the user cannot pick a future date.
 
 Home and Analysis pages:
 - [ ] AC18. Two crops with the same soil value and different soil needs show
@@ -144,7 +167,21 @@ Home and Analysis pages:
 - [ ] AC19. The word "Condition" does not show. The soil result shows with an
   icon and words.
 - [ ] AC20. Each crop shows the leaf icon, for every sensor ID.
-- [ ] AC21. This change causes no soil notification.
+- [ ] AC21. A load of crops with dry soil and with wet soil sends no soil
+  notification.
+- [ ] AC29. At 360 dp width, a 40-character name and the longest advice cause no
+  overflow on the Home crop card, the four Home task cards, and the Analysis
+  card. This is true at normal text size and at 200%. The name can end with
+  "…". The soil result and the advice show in full. A screen reader reads the
+  full name.
+
+Live connections:
+- [ ] AC30. Each crop has one live connection after the app loads, after a new
+  crop is added, and after the user leaves the Home tab and comes back.
+- [ ] AC31. When a newer date or time arrives, the app reads the new one and
+  closes the connection to the old one.
+- [ ] AC32. When the user removes a crop, its connection closes. The crop does
+  not come back.
 
 Quality:
 - [ ] AC22. Tests use fakes. No test calls live Firebase.
@@ -175,12 +212,26 @@ out (D5).
 - **Wayfinding:** a back button and a title: "Tell us about this plant" or
   "Edit crop".
 - **Remove:** the Analysis page keeps its trash icon and its question.
-- **States:** loading: "Checking the sensor" after a scan. Error: the messages
-  of AC11 and AC16. Success: the crop shows in the list. Empty: not
+- **States:** loading: "Checking the sensor" after a scan. Error: the scan
+  messages below, and the text of AC16. Success: the crop shows in the list. Empty: not
   applicable, because the form always has fields.
 - **Accessibility:** each field has a visible label. Touch targets are at least
   48 dp. Text contrast is at least 4.5:1. The selected choice shows a radio
   mark, not color alone. A screen reader announces the error text.
+
+### Scan messages
+
+| Failure | Title | Text |
+| --- | --- | --- |
+| The code is empty, or it is not a valid Firebase key | That is not a sensor code | Use the square code on the side of your AgriPedia sensor. |
+| The user already has the sensor | You already have this sensor | It is saved as "<name>". To change it, go to the Analysis page. |
+| The sensor has no data | This sensor has no readings yet | Turn the sensor on and check its Wi-Fi. Then try again. |
+| The read fails, or it takes more than 10 seconds | We could not check the sensor | Check your internet connection. Then try again. |
+
+Each message has the "Try again" button. The back button of the scanner goes to
+the Home page. If the saved crop has no name, `<name>` is the sensor ID. A valid
+key is not empty and has none of these characters: `.` `#` `$` `[` `]` `/`, and
+no control characters.
 
 ## Rollout and rollback
 
@@ -205,14 +256,21 @@ out (D5).
 | Stored crops do not load after the update. | AC4, AC5, and AC6. |
 | A sensor fault that gives raw 0 shows "Too dry". | Accepted. Today the app does the same. The app cannot see the difference. |
 | Temperature, humidity, and light advice does not fit each plant. | Accepted for this change. These ranges stay the same for all plants. |
-| The current Firebase listeners can run more than one time for a crop. | This change must not add more listeners for a crop that has one. The older problem stays out of scope. |
+| New connection code stops the live readings of older crops. | AC9, AC30, AC31, and AC32, with a fake Firebase source. |
 
 ## Test plan
 
 - Unit: soil results for each soil need and limit; `CropData` load and save
   with old, new, and unknown values; the date read and write.
-- Widget: the Add and Edit screens, with a fake sensor lookup; the soil card
-  and the crop card on the Home page.
+- Unit, crop manager: AC6, AC9, AC30, AC31, and AC32. The manager gets its
+  Firebase source from outside, so that a test can give it a fake.
+- Widget: the scanner messages and the Add screen, with a fake sensor lookup and
+  a fake scan; the Edit screen; the cards on the Home and Analysis pages
+  (AC18, AC19, AC20, AC29).
+- Notifications: AC21, with a fake notification sender.
+- The Home page starts the weather and location services. Tests must build the
+  cards without the weather card, or use a fake.
+- The old soil tests in `test/fuzzy_logic_test.dart` are replaced (D20).
 - Manual check before deploy: the release gate; one scan with a real sensor on
   Android; an update over an installed older version that has saved crops.
 
@@ -229,6 +287,7 @@ out (D5).
 - [x] 1 branch
 - [x] 2 spec
 - [ ] 2a spec gate, round 1: REVISE (`docs/reviews/feat-any-plant-atlas-r1.md`)
+- [ ] 2a spec gate, round 2: pending (`docs/reviews/feat-any-plant-atlas-r2.md`)
 - [ ] 2a human approval: pending (`what-hash` not written)
 - [ ] 3 implementation plan
 - [ ] 4 failing tests (fail confirmed for the spec's reason)
