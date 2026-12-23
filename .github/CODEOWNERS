@@ -1,0 +1,13 @@
+# Code owners for the files that define the Council gate.
+# With "Require review from Code Owners" on (RULESET.md), a change to these
+# files needs the owner's review. GitHub runs a workflow file from the pull
+# request, so a workflow edit can change the check that judges it.
+# In a solo setup the owner is the PR author, who cannot approve: the
+# reviewer's reading of the changed-file list is then the only control.
+
+/.github/workflows/      @matthewanavale
+/scripts/council.py      @matthewanavale
+/aidlc.toml              @matthewanavale
+/RULESET.md              @matthewanavale
+/.github/CODEOWNERS      @matthewanavale
+/.gitattributes          @matthewanavale

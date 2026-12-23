@@ -1,0 +1,97 @@
+# Fixture adapter for tests/council. It is NOT a real project adapter.
+# Same as adapter-valid.toml, but allow_v2 = ["normal"]. validate-adapter must reject it (D11).
+# Globs use fnmatch rules (`*` also matches `/`).
+
+integration_branches = ["integration"]
+ui_evidence = "none"
+allow_v2 = ["normal"]
+bot_authors = ["dependabot[bot]"]
+
+[project]
+name = "fixture-project"
+ask_first = ["src/billing/**"]
+
+[commands]
+lint = "echo lint"
+format_check = "echo format"
+test_all = "echo test"
+build = "echo build"
+regression = "echo regression {test}"
+
+[surfaces.ui]
+globs = ["src/ui/**"]
+lenses = ["a11y", "ux", "ui"]
+critical = false
+
+[surfaces.api]
+globs = ["src/api/**"]
+lenses = ["security", "correctness"]
+critical = false
+
+[surfaces.exports]
+globs = ["src/exports/**"]
+lenses = ["data-safety"]
+critical = false
+
+[surfaces.data]
+globs = ["db/migrations/**"]
+lenses = ["data-safety"]
+critical = true
+
+[surfaces.auth]
+globs = ["src/auth/**"]
+lenses = ["security"]
+critical = true
+
+[surfaces.ci]
+globs = [".github/workflows/**"]
+lenses = ["ops-safety"]
+critical = false
+
+[surfaces.infra]
+globs = ["infra/**"]
+lenses = ["ops-safety"]
+critical = true
+
+[surfaces.docs]
+globs = ["docs/**", "README.md"]
+lenses = ["docs-accuracy"]
+critical = false
+
+[gate_files]
+globs = ["CLAUDE.md", "aidlc.toml", "aidlc.kit.toml", "scripts/council.py", ".claude/**", "docs/rubrics/**"]
+rule_headings = ["Hard rules", "Rules that never change"]
+
+[tests]
+globs = ["tests/**", "**/*.test.js"]
+exclude = ["tests/fixtures/**"]
+
+[types]
+docs = ["docs/**", "README.md"]
+test = ["tests/**"]
+ci = [".github/workflows/**"]
+
+[deps]
+manifests = ["package.json", "package-lock.json"]
+lockfiles = ["package-lock.json"]
+
+[pointer_bumps]
+submodules = []
+pin_files = []
+pin_line_patterns = []
+
+[models]
+sage = "opus"
+atlas = "opus"
+crew = "sonnet"
+argus_critical = "opus"
+argus_advisory = "sonnet"
+
+[cost]
+budget_tokens = { lite = 200000, normal = 800000, critical = 1500000 }
+round2 = "only-if-blockers-or-majors"
+agent_timeout_minutes = 15
+
+[lenses]
+caps = { lite = 2, normal = 4 }
+priority = ["correctness", "a11y", "ux", "ui", "docs-accuracy"]

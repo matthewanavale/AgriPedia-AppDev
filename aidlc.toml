@@ -1,0 +1,178 @@
+# Council adapter (v3) for AgriPedia.
+#
+# scripts/council.py and /convene read this file. It is a gate file: a
+# change to it is at least Normal, and the PR check reads it from the base
+# branch, so a pull request cannot loosen the check by editing this file or
+# council.py. Limit: GitHub runs the workflow file from the pull request, so
+# a pull request that edits .github/workflows/** can still change the check.
+# The reviewer reads the changed-file list, and .github/CODEOWNERS asks for
+# a code-owner review of those files (docs/COUNCIL.md, "Who guards the gate").
+#
+# Globs use Python fnmatch rules: `*` also matches `/`, so "*.md" matches
+# every Markdown file in every directory, and "docs/**" matches everything
+# under docs/.
+#
+# Guard rule: an adapter can add rigor. It cannot remove Atlas or Argus from
+# Normal or Critical changes (`allow_v2` may contain only "lite").
+# Check this file with: python scripts/council.py validate-adapter aidlc.toml
+
+# Branches that collect other branches (for example "staging"). A pull
+# request from one of these branches checks every v3 spec in its range.
+integration_branches = []
+
+# "none" or "playwright". No screenshots are captured, so it is "none".
+ui_evidence = "none"
+
+# Classes that may use v2 /ship. Only "lite" is allowed.
+allow_v2 = ["lite"]
+
+# Bot exception: a pull request with no spec passes only if its author is
+# in this list and every changed path matches [deps] lockfiles. Every entry
+# must end in "[bot]". The branch name is never trusted. A bot change to a
+# manifest (pubspec.yaml) needs a spec.
+bot_authors = []
+
+[project]
+name = "AgriPedia"
+# Critical domain paths: the ask-first list in CLAUDE.md.
+# A change to one of these paths is Critical.
+ask_first = [
+  "lib/FuzzyLogic.dart",
+  "lib/CropManager.dart",
+  "lib/CropData.dart",
+  "lib/load_savecrop.dart",
+  "lib/firebase_options.dart",
+  "android/app/google-services.json",
+  "ios/Runner/GoogleService-Info.plist",
+  "ios/Runner/Info.plist",
+  "android/app/src/main/AndroidManifest.xml",
+  "android/app/build.gradle",
+]
+
+[commands]
+# The same commands as the CI gates in .github/workflows/ci.yml.
+# Only errors fail lint: lib/ has about 150 older warnings and infos.
+lint = "flutter analyze --no-fatal-infos --no-fatal-warnings"
+# Ratchet: lib/ is not formatted yet, so only test/ is checked.
+format_check = "dart format --output=none --set-exit-if-changed test"
+test_all = "flutter test && bash tests/council.sh"
+# Compiles the Dart code and assets. It does not build an APK.
+build = "flutter build bundle"
+# Runs one named test. {test} is the value of `regression-test` in a fix spec.
+regression = "flutter test {test}"
+
+[surfaces.app]
+# All app code. Files that draw a screen also match surfaces.ui.
+globs = ["lib/**"]
+lenses = ["correctness"]
+critical = false
+
+[surfaces.ui]
+globs = ["lib/*Page.dart", "lib/*Screen.dart", "lib/AddCrop.dart", "lib/SelectCrop.dart", "lib/Dashboard.dart", "lib/Cropedia.dart", "lib/NavigationBar.dart", "lib/main.dart", "lib/pages/**", "lib/widgets/**", "assets/**", "fonts/**"]
+lenses = ["a11y", "ux", "ui"]
+critical = false
+
+[surfaces.api]
+# Calls to outside services.
+globs = ["lib/services/**", "lib/consts.dart"]
+lenses = ["security", "correctness"]
+critical = false
+
+[surfaces.data]
+# Stored crops, sensor data paths, and database rules. A hotfix without a spec must not touch this surface.
+globs = ["lib/CropManager.dart", "lib/CropData.dart", "lib/load_savecrop.dart", "firebase.json", "*database.rules.json", "*firestore.rules", "*migrations/**", "*.sql"]
+lenses = ["data-safety"]
+critical = true
+
+[surfaces.auth]
+globs = ["*/auth/**", "*/auth.*", "*/secrets/**", "lib/firebase_options.dart", "*google-services.json", "*GoogleService-Info.plist", "*AndroidManifest.xml", "ios/Runner/Info.plist"]
+lenses = ["security"]
+critical = true
+
+[surfaces.ci]
+globs = [".github/workflows/**"]
+lenses = ["ops-safety"]
+critical = false
+
+[surfaces.infra]
+# Platform builds, signing, and release.
+globs = ["android/*.gradle", "android/gradle/**", "android/gradle.properties", "ios/Podfile*", "ios/*.xcodeproj/**", "ios/*.xcconfig", "fastlane/**", "scripts/deploy*"]
+lenses = ["ops-safety"]
+critical = true
+
+[surfaces.gate-files]
+# The same paths as [gate_files] globs. Gives gate-file changes their lenses.
+globs = ["CLAUDE.md", "AGENTS.md", "RULESET.md", "aidlc.toml", "scripts/council.py", "tests/council.sh", "tests/council/**", ".claude/**", ".qoder/**", ".codex/**", ".github/workflows/**", ".github/CODEOWNERS", ".gitattributes", ".github/pull_request_template.md", "docs/rubrics/**", "docs/COUNCIL.md", "docs/HOTFIX.md", "docs/specs/_TEMPLATE*.md"]
+lenses = ["security", "correctness", "ops-safety"]
+critical = false
+
+[surfaces.docs]
+globs = ["docs/**", "*.md"]
+lenses = ["docs-accuracy"]
+critical = false
+
+[gate_files]
+# Files that define the gates: rule files, skills, agent prompts, rubrics,
+# RULESET, the adapter, council.py and its tests, every workflow file,
+# CODEOWNERS, and the PR template.
+globs = ["CLAUDE.md", "AGENTS.md", "RULESET.md", "aidlc.toml", "scripts/council.py", "tests/council.sh", "tests/council/**", ".claude/**", ".qoder/**", ".codex/**", ".github/workflows/**", ".github/CODEOWNERS", ".gitattributes", ".github/pull_request_template.md", "docs/rubrics/**", "docs/COUNCIL.md", "docs/HOTFIX.md", "docs/specs/_TEMPLATE*.md"]
+# A deleted line under one of these headings in a gate file is Critical.
+# A heading matches when it starts with the listed text, so "Hard rules"
+# matches "## Hard rules (never break)".
+rule_headings = ["Hard rules", "Hard guardrails", "Rules that never change", "Ruleset config", "Guard rule"]
+
+[tests]
+# Test files. A deleted line in a test file is at least Normal.
+globs = ["test/**", "integration_test/**", "ios/RunnerTests/**", "tests/**"]
+# Fixture paths that test discovery skips.
+exclude = ["tests/council/fixtures/**"]
+
+[types]
+# Path globs for the path-decidable types. Gate files never count as docs.
+# The spec and its reports go with every change, so test and ci also
+# accept docs/specs/** and docs/reviews/**.
+docs = ["docs/**", "*.md"]
+test = ["test/**", "integration_test/**", "ios/RunnerTests/**", "tests/**", "docs/specs/**", "docs/reviews/**"]
+ci = [".github/workflows/**", "docs/specs/**", "docs/reviews/**"]
+
+[deps]
+# A chore that changes one of these files is at least Normal.
+# `lockfiles` lists the files that a bot in bot_authors may change without
+# a spec. Never list a manifest (pubspec.yaml) here.
+lockfiles = ["pubspec.lock", "ios/Podfile.lock"]
+manifests = ["pubspec.yaml", "pubspec.lock", "ios/Podfile", "ios/Podfile.lock", "android/build.gradle", "android/settings.gradle", "android/app/build.gradle"]
+
+[pointer_bumps]
+# A pull request with no spec passes rule 3 when its diff is only a declared
+# submodule pointer and, in declared pin files, only lines that fully match
+# a pattern (docs/COUNCIL.md, "Pointer-bump exception"). Paths are exact
+# repository-relative paths, not globs. An empty `submodules` list turns
+# the exception off. The check reads this table from the base branch.
+submodules = []
+pin_files = []
+# Python regular expressions; each added or deleted pin-file line must
+# fully match one. Keep them narrow.
+pin_line_patterns = []
+
+[models]
+sage = "opus"
+atlas = "opus"
+crew = "sonnet"
+argus_critical = "opus"   # security, data-safety, ops-safety
+argus_advisory = "sonnet" # a11y, ux, ui, correctness, docs-accuracy
+
+[cost]
+# Tokens per run, best effort: each run reports the token use the tool
+# shows. Warn at 80%, stop and ask at 100%, never skip a gate.
+budget_tokens = { lite = 200000, normal = 800000, critical = 1500000 }
+round2 = "only-if-blockers-or-majors"
+# Per agent run: one retry, then stop and report. Best effort: where the
+# tool cannot enforce the limit, /convene tells the human.
+agent_timeout_minutes = 15
+
+[lenses]
+# Lens caps per class. Critical: every relevant lens. Critical lenses
+# (security, data-safety, ops-safety) are never dropped.
+caps = { lite = 2, normal = 4 }
+# Order for the other lenses when more apply than the cap allows.
+priority = ["correctness", "a11y", "ux", "ui", "docs-accuracy"]

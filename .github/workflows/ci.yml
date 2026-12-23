@@ -1,0 +1,245 @@
+# CI gates for AgriPedia. The commands match [commands] in aidlc.toml.
+# FLUTTER_VERSION is the version that pubspec.lock resolves with.
+name: CI
+
+# Automatic runs are off for now (no CI budget). Start a run by hand from the
+# Actions tab. The `council` job needs a pull request event, so a manual run
+# skips it. To turn CI on again, replace `workflow_dispatch:` with:
+#   pull_request:
+#     branches: [main]
+#   push:
+#     branches: [main]
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.16.9
+  FLUTTER_SHA256: 8868138a6f339f90353baefef0d789e06c3299d5f94db653decefda6633a9a8e
+
+# Cancel superseded runs on the same PR branch; never cancel main builds
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Flutter (pinned, checksum verified)
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/flutter.tar.xz"
+          curl -sSfL --retry 3 -o "$archive" \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+          echo "$FLUTTER_SHA256  $archive" | sha256sum -c -
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Install deps
+        run: flutter pub get --enforce-lockfile
+
+      - name: Lint (errors only)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Format check (test/ only until lib/ is formatted)
+        run: dart format --output=none --set-exit-if-changed test
+
+      - name: Test the app
+        run: flutter test
+
+      - name: Test the Council gate script
+        run: bash tests/council.sh
+
+      - name: Build
+        run: flutter build bundle
+
+  # v3 Council gate: `council.py check` on pull requests to the branches in
+  # `on.pull_request.branches` above (a staging flow adds its integration
+  # branch there). It never runs on push. The kit repository skips this job
+  # (it runs .github/workflows/kit.yml instead). The skip is by repository
+  # name, never by a file test, so a copied project always runs it. Make
+  # `council` a required check (RULESET.md).
+  council:
+    if: ${{ github.event_name == 'pull_request' && github.repository != 'matthewanavale/aidlc-ship' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The pull request head, not GitHub's merge commit: council.py
+          # compares HEAD with the merge base of the base branch.
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # The regression step below runs `flutter test` for fix specs.
+      - name: Install Flutter (pinned, checksum verified)
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/flutter.tar.xz"
+          curl -sSfL --retry 3 -o "$archive" \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+          echo "$FLUTTER_SHA256  $archive" | sha256sum -c -
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      # D29: say it when the pull request changes a workflow, the gate script,
+      # an adapter, or CODEOWNERS. This line is a convenience, not a control:
+      # the same pull request can edit this step. The reviewer reads the
+      # changed-file list; CODEOWNERS asks for a code-owner review.
+      - name: Workflow and gate-script changes
+        id: council-workflow-changed
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          base="origin/$BASE_REF"
+          mb="$(git merge-base "$base" HEAD)"
+          hits="$(git diff --name-only "$mb" HEAD \
+            | grep -E '^(\.github/workflows/|\.github/CODEOWNERS$|\.gitattributes$|scripts/council\.py$|aidlc\.toml$|aidlc\.kit\.toml$)' || true)"
+          if [ -n "$hits" ]; then
+            msg="WORKFLOW CHANGED — reviewer must clear"
+            echo "$msg"
+            printf '%s\n' "$hits"
+            echo "::warning::$msg"
+            {
+              echo "$msg"
+              echo
+              printf '%s\n' "$hits" | sed 's/^/- /'
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No change to a workflow, the gate script, an adapter, or CODEOWNERS."
+          fi
+
+      # D8: run council.py and the adapter from the pull request's base, so a
+      # pull request cannot loosen the check by editing them. Limit: GitHub
+      # runs this workflow file from the pull request, so an edit to it can
+      # still change the check (see the step above and docs/COUNCIL.md).
+      # Bootstrap: when the base has no council.py or no adapter, run the head
+      # copy and say so. The PR body, the author, and the repository names
+      # reach the script only through env (never inline in run).
+      - name: Council check (from the base branch)
+        id: council-check
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          ADAPTER: aidlc.toml
+        run: |
+          set -euo pipefail
+          base="origin/$BASE_REF"
+          work="$RUNNER_TEMP/council-base"
+          rm -rf "$work"
+          mkdir -p "$work"
+          printf '%s' "$PR_BODY" > "$work/pr-body.md"
+          if git cat-file -e "$base:scripts/council.py" 2>/dev/null \
+            && git cat-file -e "$base:$ADAPTER" 2>/dev/null; then
+            git show "$base:scripts/council.py" > "$work/council.py"
+            git show "$base:$ADAPTER" > "$work/adapter.toml"
+            echo "Council check: scripts/council.py and $ADAPTER come from $base."
+          else
+            msg="BOOTSTRAP: head council.py used — reviewer must clear"
+            echo "$msg"
+            echo "::warning::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            cp scripts/council.py "$work/council.py"
+            cp "$ADAPTER" "$work/adapter.toml"
+          fi
+          python "$work/council.py" check \
+            --base "$base" \
+            --branch "$HEAD_REF" \
+            --adapter "$work/adapter.toml" \
+            --pr-body "$work/pr-body.md" \
+            --author "$PR_AUTHOR" \
+            --head-repo "$HEAD_REPO" \
+            --base-repo "$BASE_REPO"
+
+      # D14: for a v3 `fix` spec, run its regression-test on the base (expect
+      # fail) and on the head (expect pass), and compare with
+      # docs/reviews/<spec-name>-ci-results.txt. Uses the adapter copy from
+      # the council-check step.
+      - name: Regression evidence (fix specs)
+        id: council-regression
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          base="origin/$BASE_REF"
+          case "$HEAD_REF" in
+            hotfix/*) name="fix-${HEAD_REF#hotfix/}" ;;
+            *) name="$HEAD_REF" ;;
+          esac
+          name="${name//\//-}"
+          spec="docs/specs/$name.md"
+          if [ ! -f "$spec" ]; then
+            echo "No spec at $spec: no regression run."
+            exit 0
+          fi
+          fm() {
+            awk 'NR == 1 { if ($0 !~ /^---[[:space:]]*$/) exit; next }
+                 /^---[[:space:]]*$/ { exit }
+                 { print }' "$spec" \
+              | sed -n "s/^$1:[[:space:]]*//p" | tr -d '\r' | sed 's/[[:space:]]*$//' | head -n 1
+          }
+          if [ "$(fm type)" != "fix" ] || ! awk 'NR > 1 && /^---/ { exit } /^what-hash:/ { found = 1 } END { exit !found }' "$spec"; then
+            echo "$spec is not a v3 fix spec: no regression run."
+            exit 0
+          fi
+          test_path="$(fm regression-test)"
+          if [ -z "$test_path" ] || [ ! -f "$test_path" ]; then
+            echo "::error::$spec must name an existing test in regression-test (D14)."
+            exit 1
+          fi
+          recorded="docs/reviews/$name-ci-results.txt"
+          if [ ! -f "$recorded" ]; then
+            echo "::error::$recorded is missing (D14)."
+            exit 1
+          fi
+          template="$(python -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["commands"]["regression"])' "$RUNNER_TEMP/council-base/adapter.toml")"
+          shopt -u patsub_replacement 2>/dev/null || true
+          cmd="${template//\{test\}/$(printf '%q' "$test_path")}"
+          tree="$RUNNER_TEMP/regression-base"
+          git worktree add --detach "$tree" "$base"
+          mkdir -p "$tree/$(dirname "$test_path")"
+          cp "$test_path" "$tree/$test_path"
+          # Install the project's dependencies in each tree, so a missing
+          # module never counts as the expected base failure.
+          if [ -f "$tree/package.json" ]; then (cd "$tree" && npm ci); fi
+          if (cd "$tree" && bash -c "$cmd"); then base_code=0; else base_code=$?; fi
+          git worktree remove --force "$tree"
+          if [ -f package.json ]; then npm ci; fi
+          if bash -c "$cmd"; then head_code=0; else head_code=$?; fi
+          # Exit 126 or 127: the command could not run. That is an error, not `fail`.
+          for code in "$base_code" "$head_code"; do
+            if [ "$code" -eq 126 ] || [ "$code" -eq 127 ]; then
+              echo "::error::The regression command could not run (exit $code): $cmd. Check [commands] regression and the project's dependencies."
+              exit 1
+            fi
+          done
+          if [ "$base_code" -eq 0 ]; then base_result=pass; else base_result=fail; fi
+          if [ "$head_code" -eq 0 ]; then head_result=pass; else head_result=fail; fi
+          echo "CI: base: $base_result, head: $head_result"
+          ok=true
+          grep -qx "base: $base_result" <(tr -d '\r' < "$recorded") || ok=false
+          grep -qx "head: $head_result" <(tr -d '\r' < "$recorded") || ok=false
+          if [ "$base_result" != fail ] || [ "$head_result" != pass ]; then ok=false; fi
+          if [ "$ok" != true ]; then
+            echo "::error::Regression evidence differs: CI gives base: $base_result, head: $head_result; expected base: fail, head: pass, as recorded in $recorded."
+            exit 1
+          fi
+          echo "Regression evidence matches $recorded."
