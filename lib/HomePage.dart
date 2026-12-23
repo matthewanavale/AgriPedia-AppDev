@@ -326,6 +326,7 @@ class Home extends State<MyHomePage> {
     final result = FuzzyLogic.soilResult(crop.soil, crop.soilNeed);
     return CropTaskCard(
       crop: crop,
+      statusLabel: 'Soil',
       status: result.label,
       statusIcon: result.icon,
       task: result.advice,
