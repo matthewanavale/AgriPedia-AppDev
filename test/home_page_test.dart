@@ -195,6 +195,11 @@ void main() {
     });
   }
 
+  testWidgets('the cards are in the center of a wide phone', (tester) async {
+    await openHome(tester, [crop('s1')], size: const Size(412, 2000));
+    expect(tester.getCenter(find.byType(CropTaskCard).first).dx, 206);
+  });
+
   testWidgets('AC29: a screen reader reads the full name', (tester) async {
     final semantics = tester.ensureSemantics();
     await openHome(tester, [crop('s1', name: longName)],

@@ -1,86 +1,64 @@
 import 'package:flutter/material.dart' show IconData, Icons;
 
-/// The answer to the soil question. Empty code: the build step adds the values.
+/// How a plant likes its soil: the answer to the soil question.
+/// [low] and [high] are the limits of the good range, in soil percent.
 enum SoilNeed {
-  dry,
-  damp,
-  wet;
+  dry(20, 40, 'Let it dry out', 'Cactus, aloe, rosemary'),
+  damp(50, 70, 'Keep it damp', 'Tomato, chili, eggplant'),
+  wet(70, 90, 'Keep it wet', 'Kangkong, gabi');
 
-  int get low => 0;
-  int get high => 0;
-  String get label => '';
-  String get examples => '';
+  const SoilNeed(this.low, this.high, this.label, this.examples);
 
-  static SoilNeed fromStored(Object? value) => SoilNeed.values.first;
+  final int low;
+  final int high;
+  final String label;
+  final String examples;
+
+  /// Crops of older app versions have no soil need. They load as [damp].
+  static SoilNeed fromStored(Object? value) => SoilNeed.values.firstWhere(
+        (need) => need.name == value,
+        orElse: () => SoilNeed.damp,
+      );
 }
 
 /// The words that compare the soil percent with the good range.
-/// Empty code: the build step adds the values.
 enum SoilResult {
-  noReading,
-  tooDry,
-  aLittleDry,
-  good,
-  aLittleWet,
-  tooWet;
+  noReading(
+    'No reading yet',
+    'Check that the sensor is on.',
+    Icons.question_mark,
+  ),
+  tooDry('Too dry', 'Water now.', Icons.water_drop),
+  aLittleDry('A little dry', 'Water lightly.', Icons.water_drop),
+  good('Good', 'No need to water.', Icons.check),
+  aLittleWet('A little wet', 'Wait before you water again.', Icons.waves),
+  tooWet('Too wet', 'Stop watering. Let the soil drain.', Icons.waves);
 
-  String get label => '';
-  String get advice => '';
-  IconData get icon => Icons.circle;
+  const SoilResult(this.label, this.advice, this.icon);
+
+  final String label;
+  final String advice;
+  final IconData icon;
 }
 
 class FuzzyLogic {
-  static int? soilPercent(String raw) => null;
-
-  static SoilResult soilResult(String raw, SoilNeed need) =>
-      SoilResult.noReading;
-
-  // Global initialization
-  static String tomatoSoilMoistureStatus = '';
-  static String tomatoTemperatureStatus = '';
-  static String tomatoHumidityStatus = '';
-  static String tomatoLightStatus = '';
-
-  static String chiliSoilMoistureStatus = '';
-  static String chiliTemperatureStatus = '';
-  static String chiliHumidityStatus = '';
-  static String chiliLightStatus = '';
-
-
-  static String getSoilMoistureRecommendation(int rawSoilMoisture) {
-    double normalizedPercentage = ((rawSoilMoisture - 200) / (800 - 200)) * 100;
-
-    if (normalizedPercentage < 30) {
-      return "Please water heavily.";
-    } else if (normalizedPercentage >= 30 && normalizedPercentage < 40) {
-      return "Please water moderately.";
-    } else if (normalizedPercentage >= 50 && normalizedPercentage <= 70) {
-      return "Maintain your current watering schedule.";
-    } else if (normalizedPercentage > 70 && normalizedPercentage <= 80) {
-      return "Reduce watering frequency to prevent overwatering.";
-    } else if (normalizedPercentage > 80) {
-      return "Stop watering to avoid waterlogging.";
-    } else {
-      return "Unknown soil moisture level.";
-    }
+  /// The raw soil number as a whole percent from 0 to 100. Null if [raw] is
+  /// not a valid number.
+  static int? soilPercent(String raw) {
+    final value = double.tryParse(raw);
+    if (value == null || !value.isFinite) return null;
+    final percent = (value - 200) / 600 * 100;
+    return percent.clamp(0, 100).round();
   }
 
-  static String getSoilMoistureStatus(int rawSoilMoisture) {
-    double normalizedPercentage = ((rawSoilMoisture - 200) / (800 - 200)) * 100;
-
-    if (normalizedPercentage < 30) {
-      return "Soil moisture is very low (below 30%).";
-    } else if (normalizedPercentage >= 30 && normalizedPercentage < 40) {
-      return "Soil moisture is low (30%-40%).";
-    } else if (normalizedPercentage >= 50 && normalizedPercentage <= 70) {
-      return "Soil moisture is optimal (50%-70%).";
-    } else if (normalizedPercentage > 70 && normalizedPercentage <= 80) {
-      return "Soil moisture is high (70%-80%).";
-    } else if (normalizedPercentage > 80) {
-      return "Soil moisture is very high (above 80%).";
-    } else {
-      return "Unknown soil moisture level.";
-    }
+  static SoilResult soilResult(String raw, SoilNeed need) {
+    final percent = soilPercent(raw);
+    if (percent == null) return SoilResult.noReading;
+    if (percent < need.low - 10) return SoilResult.tooDry;
+    if (percent < need.low) return SoilResult.aLittleDry;
+    if (percent <= need.high) return SoilResult.good;
+    if (percent <= need.high + 10) return SoilResult.aLittleWet;
+    return SoilResult.tooWet;
   }
 
   static String getHumidityRecommendation(int humidity) {
@@ -160,55 +138,4 @@ class FuzzyLogic {
       return "Move the plant to a significantly cooler location.";
     }
   }
-
-  static String getPlantCondition({
-    required int rawSoilMoisture,
-    required int temperature,
-    required int humidity,
-    required int lightIntensity,
-  }) {
-    String soilMoistureStatus = getSoilMoistureStatus(rawSoilMoisture);
-    String tempStatus = getTemperatureStatus(temperature);
-    String humidityStatus = getHumidityStatus(humidity);
-    String lightStatus = getLightStatus(lightIntensity);
-
-    if (soilMoistureStatus.contains('very low') &&
-        tempStatus.contains('below 10') &&
-        humidityStatus.contains('below 50') &&
-        lightStatus.contains('low')) {
-      return 'VeryBad';
-    }
-
-    if ((soilMoistureStatus.contains('very low') &&
-        tempStatus.contains('low') &&
-        (humidityStatus.contains('below 50') || lightStatus.contains('low'))) ||
-        soilMoistureStatus.contains('very low')) {
-      return 'Bad';
-    }
-
-    if ((soilMoistureStatus.contains('optimal') &&
-        tempStatus.contains('high') &&
-        (humidityStatus.contains('below 50') || lightStatus.contains('low'))) ||
-        soilMoistureStatus.contains('optimal')) {
-      return 'Fair';
-    }
-
-    if ((soilMoistureStatus.contains('high') && tempStatus.contains('high') &&
-        humidityStatus.contains('high') && lightStatus.contains('high')) ||
-        soilMoistureStatus.contains('high')) {
-      return 'Excellent';
-    }
-
-    if ((soilMoistureStatus.contains('optimal') &&
-        tempStatus.contains('optimal') &&
-        humidityStatus.contains('optimal') &&
-        lightStatus.contains('optimal')) ||
-        soilMoistureStatus.contains('optimal')) {
-      return 'Excellent';
-    }
-
-    return 'Unknown';
-  }
-
-
 }
