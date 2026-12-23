@@ -415,9 +415,9 @@ no control characters.
 - [x] 2a human approval: matthewanavale, 2026-12-23, reviewed commit `b909188` (`what-hash` written)
 - [x] 3 implementation plan
 - [x] 4 failing tests (105 fail for the reason in the spec; AC21 passes as a guard)
-- [ ] 5 implement (tests green)
-- [ ] 6 verify (adapter commands green; classify on the diff)
+- [x] 5 implement (tests green: 109 app tests)
+- [x] 6 verify (adapter commands green; classify on the diff: Critical)
 - [ ] 6a code gate: pending (`docs/reviews/feat-any-plant-argus-<lens>.md`)
 - [ ] 7 PR opened: pending
 - [ ] 8 CI green (CI runs by hand only; local results go in the PR body)
-Stopped at: 4, the tests checkpoint. Resume: /convene resume claude/affectionate-turing-dqd47w
+Stopped at: —. Resume: /convene resume claude/affectionate-turing-dqd47w
