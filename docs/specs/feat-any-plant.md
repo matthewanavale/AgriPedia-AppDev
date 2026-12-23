@@ -414,10 +414,10 @@ no control characters.
 - [x] 2a spec gate, round 2: REVISE, no blockers, 10 findings fixed after the report (`docs/reviews/feat-any-plant-atlas-r2.md`)
 - [x] 2a human approval: matthewanavale, 2026-12-23, reviewed commit `b909188` (`what-hash` written)
 - [x] 3 implementation plan
-- [ ] 4 failing tests (fail confirmed for the spec's reason)
+- [x] 4 failing tests (105 fail for the reason in the spec; AC21 passes as a guard)
 - [ ] 5 implement (tests green)
 - [ ] 6 verify (adapter commands green; classify on the diff)
 - [ ] 6a code gate: pending (`docs/reviews/feat-any-plant-argus-<lens>.md`)
 - [ ] 7 PR opened: pending
 - [ ] 8 CI green (CI runs by hand only; local results go in the PR body)
-Stopped at: —. Resume: /convene resume claude/affectionate-turing-dqd47w
+Stopped at: 4, the tests checkpoint. Resume: /convene resume claude/affectionate-turing-dqd47w
