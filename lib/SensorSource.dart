@@ -12,7 +12,7 @@ abstract class SensorSource {
   Future<bool> hasData(String deviceId);
 }
 
-/// Empty code: the build step adds the behavior.
+/// Reads the sensor data from Firebase, at `<deviceId>/<date>/<time>`.
 class FirebaseSensorSource implements SensorSource {
   FirebaseSensorSource({DatabaseReference Function(String path)? ref})
       : ref = ref ?? _firebaseRef;
@@ -23,12 +23,19 @@ class FirebaseSensorSource implements SensorSource {
       FirebaseDatabase.instance.ref(path);
 
   @override
-  Stream<Object?> watchNewestDate(String deviceId) => const Stream.empty();
+  Stream<Object?> watchNewestDate(String deviceId) => ref(deviceId)
+      .orderByKey()
+      .limitToLast(1)
+      .onValue
+      .map((event) => event.snapshot.value);
 
   @override
-  Future<bool> hasData(String deviceId) async => false;
+  Future<bool> hasData(String deviceId) async =>
+      (await ref(deviceId).limitToFirst(1).get()).exists;
 }
 
 /// True if [code] is a valid Firebase key.
-/// Empty code: the build step adds the behavior.
-bool isSensorCode(String? code) => false;
+bool isSensorCode(String? code) =>
+    code != null &&
+    code.isNotEmpty &&
+    !code.contains(RegExp(r'[.#$\[\]/\x00-\x1f\x7f]'));

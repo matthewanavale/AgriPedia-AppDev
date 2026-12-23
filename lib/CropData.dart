@@ -33,6 +33,7 @@ class CropData {
       'humidity': humidity,
       'lightIntensity': lightIntensity,
       'soil': soil,
+      'soilNeed': soilNeed.name,
     };
   }
 
@@ -59,6 +60,6 @@ class CropData {
   // Override toString method
   @override
   String toString() {
-    return 'CropData(devID: $devID, name: $name, plantedDate: $plantedDate, temperature: $temperature, humidity: $humidity, lightIntensity: $lightIntensity, soil: $soil)';
+    return 'CropData(devID: $devID, name: $name, plantedDate: $plantedDate, temperature: $temperature, humidity: $humidity, lightIntensity: $lightIntensity, soil: $soil, soilNeed: ${soilNeed.name})';
   }
 }
