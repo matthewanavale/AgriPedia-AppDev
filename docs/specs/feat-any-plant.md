@@ -3,9 +3,9 @@ type: feat
 class: Critical
 surfaces: [app, ui, data, docs]
 breaking: false
-what-hash:
-approved-by:
-approved-commit:
+what-hash: sha256:e1a839f39009afc37060570352923c2a5dc8fb6988d8ad8cc143a36409cfca56
+approved-by: matthewanavale
+approved-commit: b9091882278151e721dc64f71b2d2d80b0d6e9ea
 atlas-rounds: 2
 ---
 
@@ -305,7 +305,7 @@ no control characters.
 - [x] 2 spec
 - [x] 2a spec gate, round 1: REVISE, 9 findings fixed (`docs/reviews/feat-any-plant-atlas-r1.md`)
 - [x] 2a spec gate, round 2: REVISE, no blockers, 10 findings fixed after the report (`docs/reviews/feat-any-plant-atlas-r2.md`)
-- [ ] 2a human approval: pending (`what-hash` not written)
+- [x] 2a human approval: matthewanavale, 2026-12-23, reviewed commit `b909188` (`what-hash` written)
 - [ ] 3 implementation plan
 - [ ] 4 failing tests (fail confirmed for the spec's reason)
 - [ ] 5 implement (tests green)
@@ -313,4 +313,4 @@ no control characters.
 - [ ] 6a code gate: pending (`docs/reviews/feat-any-plant-argus-<lens>.md`)
 - [ ] 7 PR opened: pending
 - [ ] 8 CI green (CI runs by hand only; local results go in the PR body)
-Stopped at: 2a, before the human approval. Resume: /convene resume claude/affectionate-turing-dqd47w
+Stopped at: —. Resume: /convene resume claude/affectionate-turing-dqd47w
