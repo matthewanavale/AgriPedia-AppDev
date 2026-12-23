@@ -300,13 +300,120 @@ no control characters.
   the redesign replaces it. A full revamp is too large for one review. This
   spec does the two screens and the soil logic only.
 
+## Implementation plan
+
+### Design (user-facing changes only)
+
+- **Analog:** the green `Color.fromRGBO(0, 105, 46, 1)`, the page background
+  `Color.fromRGBO(246, 245, 245, 1)`, the 20 dp corners, and the Inter font of
+  `lib/HomePage.dart`. The form follows the "Name crop" and "Edit crop" screens
+  of the redesign.
+- **Checklist:** `docs/UI-GUIDELINES.md` items 1 to 9, 11, and 12 apply. Item 10
+  (long lists) does not apply.
+- **States:** the spec section "Design" names them.
+
+### Changes, in order
+
+1. `lib/FuzzyLogic.dart` — modify. The file is in `ask_first`, so the soil
+   advice stays in it.
+   - Add `enum SoilNeed { dry, damp, wet }` with `low`, `high`, `label`, and
+     `examples`. Add `SoilNeed.fromStored(Object? value)`, which gives `damp`
+     for a missing or unknown value.
+   - Add `enum SoilResult { noReading, tooDry, aLittleDry, good, aLittleWet,
+     tooWet }` with `label`, `advice`, and `icon`.
+   - Add `static int? soilPercent(String raw)` and
+     `static SoilResult soilResult(String raw, SoilNeed need)`.
+   - Remove `getSoilMoistureStatus`, `getSoilMoistureRecommendation`,
+     `getPlantCondition`, and the empty tomato and chili fields.
+2. `lib/CropData.dart` — modify. Add `SoilNeed soilNeed`, with the default
+   `damp`. `toMap` writes the key `soilNeed` with `dry`, `damp`, or `wet`.
+   `fromMap` uses `SoilNeed.fromStored`. The seven old keys do not change.
+3. `lib/CropDate.dart` — create. `DateTime? readCropDate(String stored)` follows
+   D27. `String writeCropDate(DateTime date)` gives `MM/DD/YYYY`.
+4. `lib/SensorSource.dart` — create. The file is not in `lib/services/`, because
+   it reads the sensor data and not an outside API.
+   - `abstract class SensorSource` with `Stream<Object?> watchNewestDate(String
+     deviceId)` and `Future<bool> hasData(String deviceId)`.
+   - `class FirebaseSensorSource implements SensorSource`. It gets the function
+     `DatabaseReference Function(String path)`, with a default that uses
+     `FirebaseDatabase.instance` only when it is called.
+   - `watchNewestDate` uses `orderByKey().limitToLast(1).onValue`. `hasData`
+     uses `limitToFirst(1).get()`.
+   - `bool isSensorCode(String? code)` follows the "Scan messages" rule.
+5. `lib/CropManager.dart` — modify.
+   - The constructor is `CropDataManager({SensorSource? source})`. The default
+     is `FirebaseSensorSource`, so `lib/main.dart` and `lib/Provider.dart` do
+     not change.
+   - A map holds one `StreamSubscription` for each sensor ID. `loadCrops` and
+     `addCrop` connect only crops that have none. `loadCrops` closes the
+     connection of a crop that is not in the list. `removeCrop`, `clearCrops`,
+     and `dispose` close connections. A stream error goes to the log.
+   - Each event has the newest date. The manager takes the last time key, sorted
+     as text, and uses the current parser.
+   - `updateCropData` gets the optional value `soilNeed`.
+6. `lib/CropFormPage.dart` — create. One page for Add and Edit:
+   `CropFormPage.add({required String deviceId})` and
+   `CropFormPage.edit({required CropData crop})`, each with an optional
+   `DateTime Function() now` for tests. It has the fields, the validation, the
+   date picker, and the save. The name check counts characters and shows "Use 40
+   characters or fewer" for a name that is too long.
+7. `lib/AddCrop.dart` — modify. The states are scan, check, and message. The
+   widget gets an optional `SensorSource source` and an optional
+   `scannerBuilder(context, onCode)` for tests. The camera is on the screen in
+   the scan state only, so "Try again" builds a new scanner (D18, AC12). A
+   success uses `Navigator.pushReplacement` to open the form. Thus save and back
+   go to the Home page (D24). The QR button is removed.
+8. `lib/widgets/crop_cards.dart` — create. `LeafIcon`, `CropSummaryCard`, and one
+   `CropTaskCard` for the four task cards, which are copies today. The cards have
+   a minimum height and can grow.
+9. `lib/HomePage.dart` — modify. Use the new cards. Make the page scroll. Replace
+   the 370 width. Remove `path()` and the soil part of `_checkConditions`. Add
+   the optional values `weatherCard` and `notify` for tests.
+10. `lib/AnalysisPage.dart` — modify. The edit icon opens `CropFormPage.edit`.
+    Remove `Popupedit`, `path()`, and the global `name` and `date`. Use
+    `LeafIcon`. Fix the width and the long name.
+11. `lib/SelectCrop.dart` — delete.
+12. `docs/UI-GUIDELINES.md` — modify. The known debt keeps only the weather card
+    part.
+13. `test/` — `support/fakes.dart`, `soil_advice_test.dart`,
+    `crop_data_test.dart`, `crop_date_test.dart`, `sensor_source_test.dart`,
+    `crop_manager_test.dart`, `add_crop_test.dart`, `crop_form_page_test.dart`,
+    `home_page_test.dart`, and `analysis_page_test.dart` — create.
+    `fuzzy_logic_test.dart` — modify: remove the two old soil tests (D20).
+
+### Tests step
+
+- A test that does not compile is not good evidence. In the tests step, Crew also
+  adds the new files and the new names of changes 1 to 9 as empty code. The empty
+  code compiles and has no behavior. The old functions stay until the build step.
+- Each test name starts with its criterion, for example "AC4: ...".
+- Layout tests load the Inter fonts from `fonts/`, because the default test font
+  is wider than Inter.
+- AC26, AC30, and AC31 use fakes only. No test starts Firebase.
+
+### Flow
+
+1. Add: Home → scanner → `isSensorCode` → crop exists? → `hasData`, 10 seconds →
+   form → `addCrop` → store and connect → Home.
+2. Reading: Firebase → `watchNewestDate` → `updateCropData` → store → cards →
+   `soilResult(crop.soil, crop.soilNeed)`.
+3. Edit: Analysis → form with the values → `updateCropData` → Analysis.
+
+### Out of plan
+
+- The spec section "Scope" lists what is out of scope.
+- No new package. No change to `pubspec.yaml`, `aidlc.toml`, or the platform
+  projects.
+- A test cannot show that the real camera starts again after "Try again". A human
+  checks this on a phone before the release.
+
 ## Council status
 - [x] 1 branch
 - [x] 2 spec
 - [x] 2a spec gate, round 1: REVISE, 9 findings fixed (`docs/reviews/feat-any-plant-atlas-r1.md`)
 - [x] 2a spec gate, round 2: REVISE, no blockers, 10 findings fixed after the report (`docs/reviews/feat-any-plant-atlas-r2.md`)
 - [x] 2a human approval: matthewanavale, 2026-12-23, reviewed commit `b909188` (`what-hash` written)
-- [ ] 3 implementation plan
+- [x] 3 implementation plan
 - [ ] 4 failing tests (fail confirmed for the spec's reason)
 - [ ] 5 implement (tests green)
 - [ ] 6 verify (adapter commands green; classify on the diff)
