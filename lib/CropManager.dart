@@ -1,12 +1,24 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:logger/logger.dart';
-import 'package:firebase_database/firebase_database.dart';
 import 'CropData.dart';
+import 'FuzzyLogic.dart';
+import 'SensorSource.dart';
 
 class CropDataManager extends ChangeNotifier {
   List<CropData> cropList = [];
   final Logger logger = Logger();
+  final SensorSource _source;
+
+  /// One live connection for each sensor ID.
+  final Map<String, StreamSubscription<Object?>> _connections = {};
+
+  /// The sensor IDs whose connection had an error or ended.
+  final Set<String> _failed = {};
+
+  CropDataManager({SensorSource? source})
+      : _source = source ?? FirebaseSensorSource();
 
   // CropDataManager() {
   //   _init();
@@ -17,38 +29,45 @@ class CropDataManager extends ChangeNotifier {
   //   //_initializeFirebaseListeners();
   // }
 
-  void _initializeFirebaseListeners() {
-    for (var crop in cropList) {
-      String cropID = crop.devID;
-      DatabaseReference cropDatabaseRef = FirebaseDatabase.instance.ref(cropID);
-      cropDatabaseRef.onValue.listen((event) {
-        var date = event.snapshot.value;
-        logger.d("date: $date");
-        if (date != null && date is Map) {
-          var dateRaw = date.keys.toList();
-          dateRaw.sort();
-          String latestDate = dateRaw.last;
-
-          cropDatabaseRef.child(latestDate).onValue.listen((event) {
-            var timeRaw = event.snapshot.value;
-            if (timeRaw != null && timeRaw is Map) {
-              var timeStamps = timeRaw.keys.toList();
-              timeStamps.sort();
-              String latestTime = timeStamps.last;
-
-              cropDatabaseRef.child('$latestDate/$latestTime').onValue.listen((event) {
-                var liveData = event.snapshot.value.toString();
-                if (liveData != 'No data available' && liveData != '') {
-                  logger.d("ld: $liveData");
-                  _updateCropDataFromLiveData(cropID, latestDate, latestTime, liveData);
-                }
-              });
-            }
-          });
-        }
-      });
+  /// Connects each crop that has no connection, and closes the connections of
+  /// the sensors that are not in the list.
+  void _syncConnections() {
+    final ids = cropList.map((crop) => crop.devID).toSet();
+    for (final id in _connections.keys.toList()) {
+      if (!ids.contains(id)) _disconnect(id);
+    }
+    for (final id in ids) {
+      _connections.putIfAbsent(
+        id,
+        () => _source.watchNewestDate(id).listen(
+              (data) => _onNewestDate(id, data),
+              onError: (Object e) {
+                logger.e("Error reading sensor $id: $e");
+                _failed.add(id);
+              },
+              onDone: () => _failed.add(id),
+            ),
+      );
     }
   }
+
+  void _disconnect(String id) {
+    _failed.remove(id);
+    _connections.remove(id)?.cancel();
+  }
+
+  /// Keeps the newest reading of [data], `{<date>: {<time>: <reading>}}`.
+  void _onNewestDate(String cropID, Object? data) {
+    if (data is! Map || data.isEmpty) return;
+    final date = _lastKey(data);
+    final times = data[date];
+    if (times is! Map || times.isEmpty) return;
+    final time = _lastKey(times);
+    _updateCropDataFromLiveData(cropID, date, time, times[time].toString());
+  }
+
+  /// The last key, sorted as text.
+  String _lastKey(Map map) => (map.keys.cast<String>().toList()..sort()).last;
 
   void _updateCropDataFromLiveData(String cropID, String date, String time, String liveData) {
     try {
@@ -97,7 +116,7 @@ class CropDataManager extends ChangeNotifier {
     );
   }
 
-  void updateCropData(String devID, {String? name, String? plantedDate, String? status, String? condition, String? temperature, String? humidity, String? lightIntensity, String? soil}) {
+  void updateCropData(String devID, {String? name, String? plantedDate, String? status, String? condition, String? temperature, String? humidity, String? lightIntensity, String? soil, SoilNeed? soilNeed}) {
     final cropToUpdate = findCropByID(devID);
     if (cropToUpdate.devID.isNotEmpty) {
       cropToUpdate.name = name ?? cropToUpdate.name;
@@ -106,6 +125,7 @@ class CropDataManager extends ChangeNotifier {
       cropToUpdate.humidity = humidity ?? cropToUpdate.humidity;
       cropToUpdate.lightIntensity = lightIntensity ?? cropToUpdate.lightIntensity;
       cropToUpdate.soil = soil ?? cropToUpdate.soil;
+      cropToUpdate.soilNeed = soilNeed ?? cropToUpdate.soilNeed;
       saveCrops();
       notifyListeners();
     }
@@ -116,6 +136,7 @@ class CropDataManager extends ChangeNotifier {
       cropList.add(crop);
       logger.d('Added crop: ${crop.toJson()}');
       saveCrops();
+      _syncConnections();
       if (notify) notifyListeners();
     } else {
       logger.w('Crop with ID ${crop.devID} already exists.');
@@ -128,6 +149,7 @@ class CropDataManager extends ChangeNotifier {
 
   void removeCrop(String cropId) {
     cropList.removeWhere((crop) => crop.devID == cropId);
+    _syncConnections();
     saveCrops();
     notifyListeners();
     logger.d('Removed crop with ID: $cropId');
@@ -144,7 +166,9 @@ class CropDataManager extends ChangeNotifier {
       logger.d('No crops found in SharedPreferences.');
     }
     notifyListeners();
-    _initializeFirebaseListeners(); // Wait for crops to be loaded before initializing Firebase listeners
+    // A failed connection can be dead, so each load replaces it.
+    _failed.toList().forEach(_disconnect);
+    _syncConnections();
   }
 
 
@@ -159,8 +183,18 @@ class CropDataManager extends ChangeNotifier {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     cropList = [];
+    _syncConnections();
     notifyListeners();
     logger.d('Cleared all crops from SharedPreferences and memory.');
+  }
+
+  @override
+  void dispose() {
+    for (final connection in _connections.values) {
+      connection.cancel();
+    }
+    _connections.clear();
+    super.dispose();
   }
 
   void logCropData() {

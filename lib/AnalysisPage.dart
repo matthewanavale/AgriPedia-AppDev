@@ -3,11 +3,10 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'CropData.dart';
 import 'CropManager.dart';
+import 'CropFormPage.dart';
 import 'Dashboard.dart';
+import 'widgets/crop_cards.dart';
 import 'package:logger/logger.dart';
-
-String name = ''; // Initialize variables to hold the edited values
-String date = '';
 
 class Analysis extends StatefulWidget {
   const Analysis({Key? key}) : super(key: key);
@@ -109,12 +108,11 @@ class AnalysisState extends State<Analysis> {
   }
 
   Widget CropList(CropData crop, CropDataManager cropDataManager) {
-    String? imagePath = path(crop.devID);
-
     return Container(
-      padding: EdgeInsets.only(left: 20, right: 20),
+      margin: const EdgeInsets.symmetric(horizontal: 10),
+      padding: const EdgeInsets.only(left: 16, right: 4),
       decoration: BoxDecoration(
-        color: Color.fromRGBO(0, 105, 46, 1),
+        color: const Color.fromRGBO(0, 105, 46, 1),
         borderRadius: BorderRadius.circular(20.0),
         boxShadow: [
           BoxShadow(
@@ -125,105 +123,79 @@ class AnalysisState extends State<Analysis> {
           ),
         ],
       ),
-      width: 365,
-      height: 90,
+      constraints: const BoxConstraints(maxWidth: 365, minHeight: 90),
       child: Row(
         children: [
-          imagePath != null ? Image.asset(imagePath, height: 50, width: 50) : Container(),
-          SizedBox(width: 20),
-          InkWell(
-            onTap: () {
-              String scannedID = crop.devID;
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => Dashboard(id: scannedID)),
-              );
-            },
-            child: Container(
-              width: 210,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(height: 22),
-                  Text(
-                    crop.name == '' ? crop.devID : crop.name,
-                    style: const TextStyle(
-                      color: Color.fromRGBO(220, 253, 146, 1),
-                      fontWeight: FontWeight.w900,
-                      fontFamily: 'Inter',
-                      fontSize: 16,
+          const LeafIcon(),
+          const SizedBox(width: 12),
+          Expanded(
+            child: InkWell(
+              onTap: () {
+                String scannedID = crop.devID;
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => Dashboard(id: scannedID)),
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      crop.name == '' ? crop.devID : crop.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color.fromRGBO(220, 253, 146, 1),
+                        fontWeight: FontWeight.w900,
+                        fontFamily: 'Inter',
+                        fontSize: 16,
+                      ),
                     ),
-                  ),
-                  Text(
-                    'Planted Date: ${crop.plantedDate}',
-                    style: const TextStyle(
-                      color: Color.fromRGBO(220, 253, 146, 1),
-                      fontWeight: FontWeight.w400,
-                      fontFamily: 'Lato',
-                      fontSize: 12,
+                    Text(
+                      'Planted Date: ${crop.plantedDate}',
+                      style: const TextStyle(
+                        color: Color.fromRGBO(220, 253, 146, 1),
+                        fontWeight: FontWeight.w400,
+                        fontFamily: 'Lato',
+                        fontSize: 12,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-          Container(
-            margin: EdgeInsets.only(bottom: 20),
-            alignment: Alignment.bottomRight,
-            child: Row(
-              children: [
-                InkWell(
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (BuildContext context) {
-                        return Popupedit(context, crop.devID, cropDataManager);
-                      },
-                    );
-                  },
-                  child: SvgPicture.asset(
-                    'assets/Analysis-edit.svg',
-                    width: 16,
-                    height: 16,
-                  ),
-                ),
-                SizedBox(width: 10),
-                InkWell(
-                  onTap: () {
-
-
-                    showDialog(
-                      context: context,
-                      builder: (BuildContext context) {
-                        return Popuptrash(crop.devID, cropDataManager);
-                      },
-                    );
-                  },
-                  child: SvgPicture.asset(
-                    'assets/Analysis-trash.svg',
-                    width: 16,
-                    height: 16,
-                  ),
-                ),
-              ],
+          IconButton(
+            tooltip: 'Edit crop',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => CropFormPage.edit(crop: crop),
+              ),
+            ),
+            icon: SvgPicture.asset(
+              'assets/Analysis-edit.svg',
+              width: 16,
+              height: 16,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Delete crop',
+            onPressed: () => showDialog(
+              context: context,
+              builder: (context) => Popuptrash(crop.devID, cropDataManager),
+            ),
+            icon: SvgPicture.asset(
+              'assets/Analysis-trash.svg',
+              width: 16,
+              height: 16,
             ),
           ),
         ],
       ),
     );
-  }
-
-  String? path(String id) {
-    String tomatopath = 'assets/Tomato.png';
-    String chilipath = 'assets/Chili.png';
-
-    if (id.toLowerCase().contains("tomato")) {
-      return tomatopath;
-    } else if (id.toLowerCase().contains("chili")) {
-      return chilipath;
-    }
-
-    return null;
   }
 
   Widget Popuptrash(String id, CropDataManager cropDataManager) {
@@ -246,74 +218,6 @@ class AnalysisState extends State<Analysis> {
             Navigator.of(context).pop(); // Close the dialog and return false
           },
           child: Text('No'),
-        ),
-      ],
-    );
-  }
-
-  Widget Popupedit(BuildContext context, String id, CropDataManager cropDataManager) {
-    return AlertDialog(
-      title: Text('Edit Crop Details'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'Name your Crop',
-            style: TextStyle(
-              color: Colors.black,
-              fontFamily: 'Lato',
-              fontWeight: FontWeight.w700,
-              fontSize: 20,
-            ),
-          ),
-          TextField(
-            onChanged: (value) {
-              name = value; // Update the 'name' variable when the text changes
-            },
-            decoration: InputDecoration(
-              hintText: 'Enter a Name',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          SizedBox(height: 15),
-          Text(
-            'Date Planted',
-            style: TextStyle(
-              color: Colors.black,
-              fontFamily: 'Lato',
-              fontWeight: FontWeight.w700,
-              fontSize: 20,
-            ),
-          ),
-          TextField(
-            onChanged: (value) {
-              date = value; // Update the 'date' variable when the text changes
-            },
-            decoration: InputDecoration(
-              hintText: 'MM/DD/YYYY',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          SizedBox(height: 20),
-        ],
-      ),
-      actions: [
-        ElevatedButton(
-          onPressed: () {
-            setState(() {
-              final cropDataManager = context.read<CropDataManager>();
-              cropDataManager.updateCropData(id, name: name, plantedDate: date , );
-              //_saveCrops(cropDataManager);
-            });
-            Navigator.of(context).pop(); // Close the dialog
-          },
-          child: Text('Save'),
-        ),
-        TextButton(
-          onPressed: () {
-            Navigator.of(context).pop(); // Close the dialog without saving
-          },
-          child: Text('Cancel'),
         ),
       ],
     );

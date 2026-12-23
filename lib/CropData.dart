@@ -1,5 +1,6 @@
 // crop_data.dart
 import 'dart:convert';
+import 'FuzzyLogic.dart';
 
 class CropData {
   String devID;
@@ -9,6 +10,7 @@ class CropData {
   String humidity;
   String lightIntensity;
   String soil;
+  SoilNeed soilNeed;
 
   CropData({
     required this.devID,
@@ -18,6 +20,7 @@ class CropData {
     required this.humidity,
     required this.lightIntensity,
     required this.soil,
+    this.soilNeed = SoilNeed.damp,
   });
 
   // Convert a CropData object into a map.
@@ -30,6 +33,7 @@ class CropData {
       'humidity': humidity,
       'lightIntensity': lightIntensity,
       'soil': soil,
+      'soilNeed': soilNeed.name,
     };
   }
 
@@ -43,6 +47,7 @@ class CropData {
       humidity: map['humidity'],
       lightIntensity: map['lightIntensity'],
       soil: map['soil'],
+      soilNeed: SoilNeed.fromStored(map['soilNeed']),
     );
   }
 
@@ -55,6 +60,6 @@ class CropData {
   // Override toString method
   @override
   String toString() {
-    return 'CropData(devID: $devID, name: $name, plantedDate: $plantedDate, temperature: $temperature, humidity: $humidity, lightIntensity: $lightIntensity, soil: $soil)';
+    return 'CropData(devID: $devID, name: $name, plantedDate: $plantedDate, temperature: $temperature, humidity: $humidity, lightIntensity: $lightIntensity, soil: $soil, soilNeed: ${soilNeed.name})';
   }
 }

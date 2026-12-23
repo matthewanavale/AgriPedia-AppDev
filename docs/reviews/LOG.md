@@ -31,3 +31,4 @@ adapter.
 
 | Date | Spec / audit | PR | Type / class | Command | Atlas rounds | Atlas findings | Lenses | Argus findings | Confirmed / false positive | Fix loops | Tokens per gate | Time | Rework PRs | Escaped defects |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-23 | `docs/specs/feat-any-plant.md` | [2](https://github.com/matthewanavale/AgriPedia-AppDev/pull/2) | `feat` / Critical | `/convene` | 2 | 0 / 3 / 7 | data-safety, correctness, a11y, ux, ui, docs-accuracy | 0 / 3 / 21 | not measured / 0 | 0 (seven advisory fixes, no re-run) | 216k / 821k / 440k | not measured | | |
