@@ -6,6 +6,8 @@ import 'CropManager.dart';
 import 'SensorSource.dart';
 import 'package:provider/provider.dart'; // Import Provider
 
+const _background = Color.fromRGBO(246, 245, 245, 1);
+
 /// A message about a failed scan.
 typedef _Message = ({String title, String text});
 
@@ -90,7 +92,12 @@ class AddCropState extends State<AddCrop> {
   Widget build(BuildContext context) {
     final message = _message;
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan QR Code')),
+      backgroundColor: _background,
+      appBar: AppBar(
+        title: const Text('Scan QR Code'),
+        backgroundColor: _background,
+        scrolledUnderElevation: 0,
+      ),
       body: message != null
           ? _messageView(message)
           : _isChecking

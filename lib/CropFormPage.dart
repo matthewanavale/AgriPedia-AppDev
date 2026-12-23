@@ -12,6 +12,18 @@ const _textColor = Color.fromRGBO(38, 50, 56, 1);
 const _errorColor = Color.fromRGBO(176, 0, 32, 1);
 const _maxNameLength = 40;
 
+/// The app theme has no green and a different font. This theme gives them to
+/// the text cursor and the date picker.
+final _formTheme = ThemeData(
+  fontFamily: 'Inter',
+  colorScheme: ColorScheme.fromSeed(seedColor: _green, primary: _green),
+  // Without these, the text field keeps the colors of the app theme.
+  textSelectionTheme: TextSelectionThemeData(
+    cursorColor: _green,
+    selectionColor: _green.withOpacity(0.4),
+  ),
+);
+
 const _bodyStyle =
     TextStyle(fontFamily: 'Inter', fontSize: 16, color: _textColor);
 const _helpStyle =
@@ -121,6 +133,7 @@ class _CropFormPageState extends State<CropFormPage> {
       initialDate: stored == null || stored.isAfter(today) ? today : stored,
       firstDate: DateTime(2000),
       lastDate: today,
+      builder: (_, child) => Theme(data: _formTheme, child: child!),
     );
     if (picked == null || !mounted) return;
     setState(() => _date = writeCropDate(picked));
@@ -143,6 +156,8 @@ class _CropFormPageState extends State<CropFormPage> {
             children: [
               Semantics(
                 header: true,
+                // A screen reader announces the title when the screen opens.
+                namesRoute: true,
                 child: Text(
                   _isEdit ? 'Edit crop' : 'Tell us about this plant',
                   style: const TextStyle(
@@ -209,23 +224,26 @@ class _CropFormPageState extends State<CropFormPage> {
                 style: _helpStyle,
               ),
               const SizedBox(height: 10),
-              TextField(
-                controller: _name,
-                style: _bodyStyle,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.done,
-                onChanged: (_) {
-                  if (_nameError != null) setState(() => _nameError = null);
-                },
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: Colors.white,
-                  enabledBorder: _border(
-                    error == null ? _textColor : _errorColor,
-                    error == null ? 1 : 2,
+              Theme(
+                data: _formTheme,
+                child: TextField(
+                  controller: _name,
+                  style: _bodyStyle,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) {
+                    if (_nameError != null) setState(() => _nameError = null);
+                  },
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Colors.white,
+                    enabledBorder: _border(
+                      error == null ? _textColor : _errorColor,
+                      error == null ? 1 : 2,
+                    ),
+                    focusedBorder:
+                        _border(error == null ? _green : _errorColor, 2),
                   ),
-                  focusedBorder:
-                      _border(error == null ? _green : _errorColor, 2),
                 ),
               ),
             ],
