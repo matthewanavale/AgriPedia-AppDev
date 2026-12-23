@@ -3,7 +3,7 @@ import 'package:agripedia/CropFormPage.dart';
 import 'package:agripedia/CropManager.dart';
 import 'package:agripedia/FuzzyLogic.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -23,12 +23,17 @@ void main() {
   });
 
   /// Opens the form on top of a page with the text "Page below".
-  Future<void> open(WidgetTester tester, CropFormPage form) async {
+  Future<void> open(
+    WidgetTester tester,
+    CropFormPage form, {
+    String fontFamily = 'Inter',
+  }) async {
     final navigatorKey = GlobalKey<NavigatorState>();
     await tester.pumpWidget(testApp(
       manager,
       const Scaffold(body: Text('Page below')),
       navigatorKey: navigatorKey,
+      fontFamily: fontFamily,
     ));
     navigatorKey.currentState!
         .push(MaterialPageRoute<void>(builder: (_) => form));
@@ -98,6 +103,43 @@ void main() {
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       semantics.dispose();
     });
+
+    for (final (title, isEdit) in [
+      ('Tell us about this plant', false),
+      ('Edit crop', true),
+    ]) {
+      testWidgets('a screen reader announces the screen "$title"',
+          (tester) async {
+        final semantics = tester.ensureSemantics();
+        await (isEdit ? openEdit(tester, crop('s1')) : openAdd(tester));
+        final node = tester.getSemantics(find.text(title));
+        expect(node.label, title);
+        expect(node.hasFlag(SemanticsFlag.namesRoute), isTrue);
+        semantics.dispose();
+      });
+    }
+  });
+
+  testWidgets('the cursor and the date picker use the app green and Inter',
+      (tester) async {
+    const green = Color.fromRGBO(0, 105, 46, 1);
+    // The real app has Montserrat as the default font.
+    await open(
+      tester,
+      CropFormPage.add(deviceId: 's1', now: now),
+      fontFamily: 'Montserrat',
+    );
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(field.cursorColor, green);
+    expect(field.style.fontFamily, 'Inter');
+
+    await openPicker(tester);
+    final picker = tester.element(find.byType(DatePickerDialog));
+    expect(Theme.of(picker).colorScheme.primary, green);
+    for (final text in ['OK', '10']) {
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+      expect(paragraph.text.style!.fontFamily, 'Inter', reason: text);
+    }
   });
 
   group('Add', () {

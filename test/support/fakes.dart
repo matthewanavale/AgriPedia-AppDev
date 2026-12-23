@@ -17,6 +17,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 class FakeSensorSource implements SensorSource {
   final Map<String, List<StreamController<Object?>>> _active = {};
 
+  final Map<String, int> _opened = {};
+
   /// The device IDs of the scan checks, in order.
   final List<String> checks = [];
 
@@ -25,6 +27,9 @@ class FakeSensorSource implements SensorSource {
 
   int activeFor(String deviceId) => _active[deviceId]?.length ?? 0;
 
+  /// The number of connections since the start, open or closed.
+  int opened(String deviceId) => _opened[deviceId] ?? 0;
+
   int get activeTotal =>
       _active.values.fold(0, (total, list) => total + list.length);
 
@@ -32,7 +37,10 @@ class FakeSensorSource implements SensorSource {
   Stream<Object?> watchNewestDate(String deviceId) {
     late final StreamController<Object?> controller;
     controller = StreamController<Object?>(
-      onListen: () => _active.putIfAbsent(deviceId, () => []).add(controller),
+      onListen: () {
+        _active.putIfAbsent(deviceId, () => []).add(controller);
+        _opened[deviceId] = opened(deviceId) + 1;
+      },
       onCancel: () => _active[deviceId]?.remove(controller),
     );
     return controller.stream;
@@ -54,6 +62,13 @@ class FakeSensorSource implements SensorSource {
   void sendError(String deviceId) {
     for (final controller in [...?_active[deviceId]]) {
       controller.addError(Exception('fake read error'));
+    }
+  }
+
+  /// Ends the stream of each listener.
+  void end(String deviceId) {
+    for (final controller in [...?_active[deviceId]]) {
+      controller.close();
     }
   }
 }
@@ -151,16 +166,18 @@ void setPhone(
   addTearDown(tester.platformDispatcher.clearAllTestValues);
 }
 
-/// The app around [home], with the crop manager.
+/// The app around [home], with the crop manager. The default font is Inter for
+/// the layout tests. The real app has a different default font.
 Widget testApp(
   CropDataManager manager,
   Widget home, {
   GlobalKey<NavigatorState>? navigatorKey,
+  String fontFamily = 'Inter',
 }) =>
     ChangeNotifierProvider<CropDataManager>.value(
       value: manager,
       child: MaterialApp(
-        theme: ThemeData(fontFamily: 'Inter'),
+        theme: ThemeData(fontFamily: fontFamily),
         navigatorKey: navigatorKey,
         home: home,
       ),

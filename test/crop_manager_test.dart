@@ -133,6 +133,30 @@ void main() {
     expect(manager.findCropByID('s1').soil, '500');
   });
 
+  for (final failure in ['error', 'end']) {
+    test('AC30: after an $failure of the stream, the next load connects again',
+        () async {
+      storeCrops([crop('s1', soil: '480'), crop('s2')]);
+      await manager.loadCrops();
+      failure == 'error' ? source.sendError('s1') : source.end('s1');
+      await pumpEventQueue();
+
+      await manager.loadCrops();
+      await pumpEventQueue();
+      expect([source.activeFor('s1'), source.activeFor('s2')], [1, 1]);
+      expect([source.opened('s1'), source.opened('s2')], [2, 1]);
+      source.send('s1', '2025-06-15', {'10:00:00': reading(soil: 500)});
+      await pumpEventQueue();
+      expect(manager.findCropByID('s1').soil, '500');
+
+      // The new connection is good, so one more load keeps it.
+      await manager.loadCrops();
+      await pumpEventQueue();
+      expect(source.activeFor('s1'), 1);
+      expect(source.opened('s1'), 2);
+    });
+  }
+
   test('AC32: a removed crop closes its connection and stays away', () async {
     storeCrops([crop('s1'), crop('s2')]);
     await manager.loadCrops();

@@ -108,6 +108,65 @@ void main() {
     });
   }
 
+  testWidgets('AC19: the soil result says that it is about the soil',
+      (tester) async {
+    await openHome(tester, [crop('s1', soil: '${rawSoil(60)}')]);
+    for (final card in [summaryOf('s1'), taskOf('s1', 'No need to water.')]) {
+      expect(
+        find.descendant(of: card, matching: find.text('Soil: Good')),
+        findsOneWidget,
+      );
+    }
+    expect(find.text('Status: Good'), findsNothing);
+    // The other three task cards keep "Status".
+    expect(find.textContaining('Status: '), findsNWidgets(3));
+  });
+
+  testWidgets('AC19: the icon does not move the status line', (tester) async {
+    await openHome(tester, [crop('s1', soil: '${rawSoil(60)}')]);
+    final card = taskOf('s1', 'No need to water.');
+    double leftOf(String text) => tester
+        .getTopLeft(
+          find.descendant(of: card, matching: find.textContaining(text)),
+        )
+        .dx;
+    expect(leftOf('Good'), leftOf('Task: '));
+  });
+
+  testWidgets('AC29: a screen reader reads each card as one unit',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    await openHome(tester, [
+      crop('s1', name: 'Kamatis', soil: '${rawSoil(20)}'),
+      crop('s2', name: 'Rosemary', soil: '${rawSoil(60)}'),
+    ]);
+
+    // The crop cards are first on the page.
+    final words = RegExp('Kamatis|Rosemary|Too dry|Good');
+    final read = tester.semantics
+        .simulatedAccessibilityTraversal()
+        .expand((node) => words.allMatches(node.label))
+        .map((match) => match[0]);
+    expect(read.take(4), ['Kamatis', 'Too dry', 'Rosemary', 'Good']);
+
+    for (final (name, devID) in [('Kamatis', 's1'), ('Rosemary', 's2')]) {
+      final cards = find.byWidgetPredicate(
+        (w) => w is CropTaskCard && w.crop.devID == devID,
+      );
+      expect(cards, findsNWidgets(4));
+      for (var i = 0; i < 4; i++) {
+        final text = find.descendant(
+          of: cards.at(i),
+          matching: find.textContaining('Task: '),
+        );
+        final label = tester.getSemantics(text).label;
+        expect(name.allMatches(label), hasLength(1), reason: label);
+        expect('Task: '.allMatches(label), hasLength(1), reason: label);
+      }
+    }
+    semantics.dispose();
+  });
+
   testWidgets('AC20: each crop shows the leaf icon, for every sensor ID',
       (tester) async {
     await openHome(tester, [
@@ -139,7 +198,8 @@ void main() {
       ],
       notify: ({required title, required body}) async => sent.add(title),
     );
-    expect(sent.where((title) => title.contains('Soil')), isEmpty);
+    // The other values are good, so there must be no notification at all.
+    expect(sent, isEmpty);
   });
 
   for (final scale in [1.0, 2.0]) {

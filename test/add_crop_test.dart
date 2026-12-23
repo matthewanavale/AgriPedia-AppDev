@@ -255,6 +255,28 @@ void main() {
     expect(find.byType(CropFormPage), findsOneWidget);
   });
 
+  testWidgets('the scan screen has the background of the other pages',
+      (tester) async {
+    const background = Color.fromRGBO(246, 245, 245, 1);
+    source.onCheck = (_) async => false;
+    await openScanner(tester);
+
+    void expectBackground() {
+      Finder inPage(Type type) => find.descendant(
+          of: find.byType(AddCrop), matching: find.byType(type));
+      final page = tester.widget<Scaffold>(inPage(Scaffold));
+      final bar = tester.widget<AppBar>(inPage(AppBar));
+      expect([page.backgroundColor, bar.backgroundColor],
+          [background, background]);
+    }
+
+    expectBackground();
+    scan('s1');
+    await tester.pumpAndSettle();
+    expect(find.text('Try again'), findsOneWidget);
+    expectBackground();
+  });
+
   testWidgets('AC34: the scanner has no QR button', (tester) async {
     await openScanner(tester);
     expect(find.byIcon(Icons.qr_code), findsNothing);
