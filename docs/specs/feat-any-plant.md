@@ -416,8 +416,8 @@ no control characters.
 - [x] 3 implementation plan
 - [x] 4 failing tests (105 fail for the reason in the spec; AC21 passes as a guard)
 - [x] 5 implement (tests green: 109 app tests)
-- [x] 6 verify (adapter commands green; classify on the diff: Critical)
-- [x] 6a code gate: data-safety PASS; correctness, a11y, ux, ui, docs-accuracy PASS_WITH_ADVISORIES (`docs/reviews/feat-any-plant-argus-<lens>.md`)
+- [x] 6 verify (adapter commands green after the seven fixes: 118 app tests; classify on the diff: Critical)
+- [x] 6a code gate: data-safety PASS; correctness, a11y, ux, ui, docs-accuracy PASS_WITH_ADVISORIES (`docs/reviews/feat-any-plant-argus-<lens>.md`); seven advisory fixes made after the reports (`docs/reviews/feat-any-plant-argus-triage.md`)
 - [ ] 7 PR opened: pending
 - [ ] 8 CI green (CI runs by hand only; local results go in the PR body)
 Stopped at: —. Resume: /convene resume claude/affectionate-turing-dqd47w
