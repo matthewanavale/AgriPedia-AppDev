@@ -90,8 +90,8 @@ heuristic with no item before has a new line here.
 
 New work follows the checklist. Fix these when you change the screen.
 
-- Item 8 — Home (`lib/HomePage.dart`, `lib/WeatherPage.dart`) — cards have a
-  fixed width of 370, wider than a 360 dp phone.
+- Item 8 — Weather card (`lib/WeatherPage.dart`) — it has a fixed width of
+  370, wider than a 360 dp phone.
 - Item 9 — Weather card — a failed request leaves "null°C" and
   "Loading City..." on screen, with no error state.
 - Item 3 — Bottom navigation (`lib/NavigationBar.dart`) — a fourth item, "test",
