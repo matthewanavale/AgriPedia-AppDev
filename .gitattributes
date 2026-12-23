@@ -1,0 +1,5 @@
+# Shell scripts and workflow files run under bash on Linux CI. Keep them
+# LF in every checkout, also on Windows with core.autocrlf=true.
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
