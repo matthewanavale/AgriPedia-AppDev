@@ -4,9 +4,9 @@
 - **Verdicts:** data-safety PASS. The other five lenses:
   PASS_WITH_ADVISORIES. No blocker and no FAIL.
 - **Date:** 2026-12-23
-- **Human decision:** pending
+- **Human decision:** "Apply the seven fixes"
 
-## Proposed: fix before the pull request
+## Fix before the pull request
 
 These fixes agree with the approved spec.
 
@@ -20,7 +20,29 @@ These fixes agree with the approved spec.
 | G-UI-1, G-UI-2 | minor | The date picker and the scan messages do not use the app colors |
 | G-UI-3 | minor | The icon moves the soil status out of line |
 
-## Proposed: later
+### The seven fixes
+
+1. G-A11Y-1: each Home crop card and each Home task card is one semantic
+   container. A test with two crops checks the reading order.
+2. G-UX-1, G-A11Y-3: the crop card shows "Soil: <result>". The soil task card
+   shows "Soil: <result>" in place of "Status: <result>". The words, the icons, and the advice of the spec table do not change.
+3. G-COR-1, G-UX-7: after an error or an end of the stream, the next
+   `loadCrops()` closes the old connection and opens a new one. The current
+   connection stays until then, so the committed AC31 test does not change. A
+   test checks that one connection is active after the next load.
+4. G-COR-2: the AC21 test expects no notification at all for its data.
+5. G-A11Y-4: the title of the Add screen and of the Edit screen names the
+   route. A test checks it.
+6. G-UI-1, G-UI-2: the date picker and the text cursor use the app green and
+   the Inter font. The scan screen uses the page background.
+7. G-UI-3: the icon of the soil task card does not move the start of the status
+   line.
+
+Crew can change only these files: `lib/widgets/crop_cards.dart`,
+`lib/HomePage.dart`, `lib/CropManager.dart`, `lib/CropFormPage.dart`,
+`lib/AddCrop.dart`, and the test files of the plan.
+
+## Later
 
 | ID | Severity | Problem | Reason |
 | --- | --- | --- | --- |
