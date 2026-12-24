@@ -3,10 +3,10 @@ type: fix
 class: Critical
 surfaces: [app, ui, docs]
 breaking: false
-what-hash:
-approved-by:
-approved-commit:
-atlas-rounds: 0
+what-hash: sha256:23a2d8676fb25b94eaa66f08558df93dea9c1b334b52fa7b4e9087b2f7cd5577
+approved-by: matthewanavale
+approved-commit: 9edc181c38bb02eafecb1f8eae56d90a9354d75b
+atlas-rounds: 1
 regression-test: test/sensor_advice_test.dart
 ---
 
@@ -169,7 +169,7 @@ data changes, so a rollback loses no data.
 - [x] 1 branch
 - [x] 2 spec
 - [x] 2a spec gate, round 1: READY, 4 minor findings fixed (`docs/reviews/fix-wrong-sensor-advice-atlas-r1.md`)
-- [ ] 2a human approval: pending (`what-hash` written)
+- [x] 2a human approval: matthewanavale, 2026-12-24, reviewed commit `9edc181` (`what-hash` written)
 - [ ] 3 implementation plan
 - [ ] 4 failing tests (fail confirmed for the spec's reason)
 - [ ] 5 implement (tests green)
