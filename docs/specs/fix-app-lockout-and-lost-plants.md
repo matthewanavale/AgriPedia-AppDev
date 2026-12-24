@@ -3,9 +3,9 @@ type: fix
 class: Critical
 surfaces: [app, ui, data, docs]
 breaking: false
-what-hash: sha256:8a62c79ff87ac5e66c7977eaae89f61e08f7ee35f0446005f19845ecebbb20be
+what-hash: sha256:120a9e732e603ad5e810d1d222cd3a36685d558498be5732eab1f1665b5bb1cd
 approved-by: matthewanavale
-approved-commit: adff1b87905e9b07cc8e2cec0214c77d7c26e181
+approved-commit: ac6b2c2210bc22fbeb2e7f4b201fd77cca734e1a
 atlas-rounds: 1
 regression-test: test/app_lockout_test.dart
 ---
@@ -277,7 +277,7 @@ Checked against `docs/UI-GUIDELINES.md`.
 - [x] 1 branch
 - [x] 2 spec
 - [x] 2a spec gate, round 1: READY (`docs/reviews/fix-app-lockout-and-lost-plants-atlas-r1.md`)
-- [x] 2a human approval: matthewanavale, 2026-12-24, reviewed commit `adff1b8` (`what-hash` written)
+- [x] 2a human approval: matthewanavale, 2026-12-24, reviewed commit `ac6b2c2` (`what-hash` written)
 - [x] 2a erratum E1 approved: matthewanavale, 2026-12-24
 - [x] 3 implementation plan
 - [x] 4 failing tests (fail confirmed for the spec's reason)
