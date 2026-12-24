@@ -224,9 +224,9 @@ usual status and advice.
 - [x] 2a human approval: matthewanavale, 2026-12-24, reviewed commit `9edc181` (`what-hash` written)
 - [x] 3 implementation plan
 - [x] 4 failing tests (59 fail for the reason in the spec: 13 repro tests and 46 new; 184 pass)
-- [ ] 5 implement (tests green)
-- [ ] 6 verify (adapter commands green; classify on the diff)
+- [x] 5 implement (tests green: 243 app tests)
+- [x] 6 verify (adapter commands green; classify on the diff: Critical)
 - [ ] 6a code gate: pending (`docs/reviews/fix-wrong-sensor-advice-argus-<lens>.md`)
 - [ ] 7 PR opened: pending
 - [ ] 8 CI green (CI is off. The local results go in the PR body)
-Stopped at: tests. Resume: /convene resume fix/wrong-sensor-advice
+Stopped at: —. Resume: /convene resume fix/wrong-sensor-advice
