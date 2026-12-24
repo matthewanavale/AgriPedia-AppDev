@@ -227,6 +227,6 @@ usual status and advice.
 - [x] 5 implement (tests green: 244 app tests after the code gate)
 - [x] 6 verify (adapter commands green; classify on the diff: Critical)
 - [x] 6a code gate: ui PASS; correctness, a11y, ux, docs-accuracy PASS_WITH_ADVISORIES (`docs/reviews/fix-wrong-sensor-advice-argus-<lens>.md`)
-- [ ] 7 PR opened: pending
+- [x] 7 PR opened: https://github.com/matthewanavale/AgriPedia-AppDev/pull/4
 - [ ] 8 CI green (CI is off. The local results go in the PR body)
 Stopped at: —. Resume: /convene resume fix/wrong-sensor-advice
