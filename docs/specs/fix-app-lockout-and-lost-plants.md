@@ -3,9 +3,9 @@ type: fix
 class: Critical
 surfaces: [app, ui, data, docs]
 breaking: false
-what-hash:
-approved-by:
-approved-commit:
+what-hash: sha256:8a62c79ff87ac5e66c7977eaae89f61e08f7ee35f0446005f19845ecebbb20be
+approved-by: matthewanavale
+approved-commit: adff1b87905e9b07cc8e2cec0214c77d7c26e181
 atlas-rounds: 1
 regression-test: test/app_lockout_test.dart
 ---
@@ -207,7 +207,7 @@ fix is safer than a rollback after the release.
 - [x] 1 branch
 - [x] 2 spec
 - [x] 2a spec gate, round 1: READY (`docs/reviews/fix-app-lockout-and-lost-plants-atlas-r1.md`)
-- [ ] 2a human approval: <name>, <date>, reviewed commit `<sha>` (`what-hash` written)
+- [x] 2a human approval: matthewanavale, 2026-12-24, reviewed commit `adff1b8` (`what-hash` written)
 - [ ] 3 implementation plan
 - [ ] 4 failing tests (fail confirmed for the spec's reason)
 - [ ] 5 implement (tests green)
