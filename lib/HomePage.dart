@@ -44,9 +44,11 @@ class Home extends State<MyHomePage> {
     final cropDataManager = context.read<CropDataManager>();
     final crops = cropDataManager.cropList;
 
+    // A missing reading has no status, so it sends no alert.
     for (var crop in crops) {
-      final temperature = int.tryParse(crop.temperature) ?? 0;
-      final temperatureStatus = FuzzyLogic.getTemperatureStatus(temperature);
+      final temperature = FuzzyLogic.wholeReading(crop.temperature);
+      final temperatureStatus =
+          temperature == null ? '' : FuzzyLogic.getTemperatureStatus(temperature);
 
       if (temperatureStatus.contains('High')) {
         _showNotification(
@@ -60,8 +62,9 @@ class Home extends State<MyHomePage> {
         );
       }
 
-      final humidity = int.tryParse(crop.humidity) ?? 0;
-      final humidityStatus = FuzzyLogic.getHumidityStatus(humidity);
+      final humidity = FuzzyLogic.wholeReading(crop.humidity);
+      final humidityStatus =
+          humidity == null ? '' : FuzzyLogic.getHumidityStatus(humidity);
 
       if (humidityStatus.contains('High')) {
         _showNotification(
@@ -75,8 +78,9 @@ class Home extends State<MyHomePage> {
         );
       }
 
-      final lightIntensity = int.tryParse(crop.lightIntensity) ?? 0;
-      final lightIntensityStatus = FuzzyLogic.getLightStatus(lightIntensity);
+      final lightIntensity = FuzzyLogic.wholeReading(crop.lightIntensity);
+      final lightIntensityStatus =
+          lightIntensity == null ? '' : FuzzyLogic.getLightStatus(lightIntensity);
 
       if (lightIntensityStatus.contains('High')) {
         _showNotification(
@@ -294,8 +298,18 @@ class Home extends State<MyHomePage> {
     );
   }
 
+  /// The task card of a missing reading. It uses the words of the soil card.
+  Widget _noReadingCard(CropData crop, String label) => CropTaskCard(
+        crop: crop,
+        statusLabel: label,
+        status: SoilResult.noReading.label,
+        statusIcon: SoilResult.noReading.icon,
+        task: SoilResult.noReading.advice,
+      );
+
   Widget getTaskTemp(CropData crop) {
-    final temperature = int.tryParse(crop.temperature) ?? 0;
+    final temperature = FuzzyLogic.wholeReading(crop.temperature);
+    if (temperature == null) return _noReadingCard(crop, 'Temperature');
     return CropTaskCard(
       crop: crop,
       status: FuzzyLogic.getTemperatureStatus(temperature),
@@ -304,7 +318,8 @@ class Home extends State<MyHomePage> {
   }
 
   Widget getTaskHumid(CropData crop) {
-    final humidity = int.tryParse(crop.humidity) ?? 0;
+    final humidity = FuzzyLogic.wholeReading(crop.humidity);
+    if (humidity == null) return _noReadingCard(crop, 'Humidity');
     return CropTaskCard(
       crop: crop,
       status: FuzzyLogic.getHumidityStatus(humidity),
@@ -313,7 +328,8 @@ class Home extends State<MyHomePage> {
   }
 
   Widget getTaskLight(CropData crop) {
-    final lightIntensity = int.tryParse(crop.lightIntensity) ?? 0;
+    final lightIntensity = FuzzyLogic.wholeReading(crop.lightIntensity);
+    if (lightIntensity == null) return _noReadingCard(crop, 'Light');
     return CropTaskCard(
       crop: crop,
       status: FuzzyLogic.getLightStatus(lightIntensity),
