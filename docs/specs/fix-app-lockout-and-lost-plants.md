@@ -6,7 +6,7 @@ breaking: false
 what-hash:
 approved-by:
 approved-commit:
-atlas-rounds: 0
+atlas-rounds: 1
 regression-test: test/app_lockout_test.dart
 ---
 
@@ -44,13 +44,19 @@ them. The "test" tab opens an error.
 | D7 | For one entry, the note says: "1 saved plant could not be loaded. It is still saved on this phone. You can add it again with Add Crop." For more entries, it says: "2 saved plants could not be loaded. They are still saved on this phone. You can add them again with Add Crop." The number is the count of damaged entries. | [doc: docs/UI-GUIDELINES.md] |
 | D8 | The note stays while the damaged entry is in storage, also after the user adds the plant again. This follows from D1 and D2. | [you] |
 | D9 | The "test" tab is removed. It has no page. The file `lib/test.dart` stays. | [doc: docs/UI-GUIDELINES.md] |
-| D10 | On the Welcome page, the picture becomes smaller on a small phone, so that "Continue" shows without a scroll. The page also scrolls when the content does not fit, for example with large text. | [general] |
-| D11 | The type is `fix`. The note is the error state of the corrected load. It is not a separate capability. | [doc: docs/UI-GUIDELINES.md] |
+| D10 | On the Welcome page, the picture becomes smaller on a small phone, so that "Continue" shows without a scroll. The picture uses the free height that the text and the button leave, but not less than 200 dp and not more than 580 dp. The page scrolls when the content does not fit, for example with large text. (A4) | [you] |
+| D11 | The type is `fix`, because question 7 of the type rules in `.claude/skills/convene/SKILL.md` is the first "yes". The note is the error state of the corrected load, which item 9 of `docs/UI-GUIDELINES.md` asks for. It is not a separate capability. (A8) | [rule] |
+| D12 | With only damaged entries, the note shows above the usual "No Crops Found" and "No Tasks Available" texts. These texts do not change. (A3) | [you] |
+| D13 | A screen reader announces the note when it appears. The announcement can repeat each time that the Home page opens. (A7) | [you] |
+| D14 | The app log does not contain the text of a stored entry. This includes good entries and damaged entries. The log can contain counts, sensor IDs, and error types. (A1) | [you] |
+| D15 | Two damaged entries with the same text are two entries. The app keeps both. (A2) | [you] |
 
 ## Scope
 
 - In scope:
   - The load, the save, and the clear in `lib/CropManager.dart`.
+  - The log lines that print stored plants, in `lib/CropManager.dart` and
+    `lib/HomePage.dart` (D14).
   - The damaged-plant note on the Home page.
   - The layout of the Welcome page.
   - The "test" tab in `lib/NavigationBar.dart`.
@@ -99,8 +105,10 @@ file `test/app_lockout_test.dart` has 9 tests, and all 9 fail on `main`.
 - **S2, loss.** `lib/CropManager.dart:175-178` writes only `cropList` over the
   stored list. After a failed load, `cropList` is empty, so
   `addCrop` (`lib/CropManager.dart:134`) saves a list with the new plant only.
-- **S3.** `lib/NavigationBar.dart` gives three pages to `widgetList` and four
-  items to the bar. The fourth item uses index 3, which does not exist.
+- **S3.** `lib/NavigationBar.dart:30-34` gives three pages to `widgetList`. The
+  bar has a fourth item at `lib/NavigationBar.dart:73-76`. A tap on it sets the
+  index to 3, and `lib/NavigationBar.dart:47` reads `widgetList[3]`, which does
+  not exist.
 
 `lib/load_savecrop.dart` has the same defect as S2, but no code calls it.
 
@@ -123,23 +131,29 @@ Stored plants:
   their order, and `loadCrops` gives no error. This is true for text that is not
   JSON, JSON that is not an object, a missing field, and a field of a wrong type.
 - [ ] AC2. After an add, an edit, a delete, and a sensor reading, the stored
-  list still holds each damaged entry one time, with the same text. A new
-  manager then loads the same good plants and the same count of damaged entries.
-- [ ] AC3. After repeated and simultaneous loads, the count of damaged entries
-  is correct and storage has no copies.
+  list still holds all damaged entries, with the same text and the same number.
+  This is also true for two damaged entries with the same text. A new manager then loads the same good plants and the same count of damaged entries.
+- [ ] AC3. After repeated and simultaneous loads, the count of damaged entries in memory
+  and the number of damaged entries in storage do not change.
 - [ ] AC4. With only damaged entries, the plant list is empty, there is no
   error, and an added plant is saved next to the damaged entries.
 - [ ] AC5. A crop that an older version saved, with no `soilNeed`, still loads
   when a damaged entry is in the list.
 - [ ] AC6. `clearCrops` removes the damaged entries from storage and from memory.
   A later save does not write them again.
+- [ ] AC14. After a load, an add, a sensor reading, and a view of the Home page,
+  the log does not contain the name of a stored plant or the text of a damaged
+  entry (D14).
 
 Damaged-plant note:
 - [ ] AC7. The note shows on the Home page with the exact words of D7, for one
   entry and for two entries. With no damaged entry, the note does not show.
 - [ ] AC8. The note has an icon and text. It is above the plant cards. It fits a
   360x640 dp phone at text scale 1 and 2 with no cut text.
-- [ ] AC9. A screen reader reads the note as one unit.
+- [ ] AC9. A screen reader reads the note as one unit, and announces it when it
+  appears.
+- [ ] AC15. With only damaged entries, the note shows above "No Crops Found" and
+  "No Tasks Available" (D12).
 
 Welcome page:
 - [ ] AC10. At 360x640 and 360x780 dp with text scale 1, "Continue" is fully on
@@ -147,7 +161,7 @@ Welcome page:
 - [ ] AC11. At 360x640 dp with text scale 2, and at 640x360 dp, the user can
   scroll to "Continue" and tap it. There is no layout error.
 - [ ] AC12. At 411x891 dp with text scale 1, the picture keeps its height of
-  580 dp.
+  580 dp. At 640x360 dp, its height is 200 dp.
 
 Tabs:
 - [ ] AC13. The tabs are Home, Analysis, and Cropedia. A tap on each tab opens
@@ -176,14 +190,15 @@ fix is safer than a rollback after the release.
 | The user adds the same sensor again, and storage holds two entries for it. | This is accepted. The damaged entry stays and does not show as a plant (D8). |
 | The value at `crops` is not a string list. | Not in this change. The app writes only a string list to this key. |
 | Plants that this bug already removed. | The app cannot bring them back. |
-| The log shows private text from a damaged entry. | The app logs only the count of damaged entries and the error type. |
+| The log shows private text from a damaged entry. | D14 removes stored text from all log lines, also the text that a `FormatException` includes. AC14 tests this. |
 
 ## Test plan
 
 - **Unit:** the load, the save, and the clear in `test/crop_manager_test.dart`,
   with mock storage and the fake sensor source.
 - **Widget:** the note in `test/home_page_test.dart`. The Welcome page and the
-  tabs in `test/app_lockout_test.dart`.
+  tabs in `test/app_lockout_test.dart`. The tab test checks the page type that
+  each tab opens. (A6)
 - **Manual check before deploy:** open the app on a small Android phone, tap
   "Continue", and tap each tab. Check that the plants from the old version show
   after the update.
@@ -191,7 +206,7 @@ fix is safer than a rollback after the release.
 ## Council status
 - [x] 1 branch
 - [x] 2 spec
-- [ ] 2a spec gate, round 1: <verdict> (`docs/reviews/fix-app-lockout-and-lost-plants-atlas-r1.md`)
+- [x] 2a spec gate, round 1: READY (`docs/reviews/fix-app-lockout-and-lost-plants-atlas-r1.md`)
 - [ ] 2a human approval: <name>, <date>, reviewed commit `<sha>` (`what-hash` written)
 - [ ] 3 implementation plan
 - [ ] 4 failing tests (fail confirmed for the spec's reason)
@@ -200,4 +215,4 @@ fix is safer than a rollback after the release.
 - [ ] 6a code gate: <lenses> (`docs/reviews/fix-app-lockout-and-lost-plants-argus-<lens>.md`)
 - [ ] 7 PR opened: <url>
 - [ ] 8 CI green
-Stopped at: spec draft, before the spec gate. Resume: /convene resume fix/app-lockout-and-lost-plants
+Stopped at: before the human approval. Resume: /convene resume fix/app-lockout-and-lost-plants
