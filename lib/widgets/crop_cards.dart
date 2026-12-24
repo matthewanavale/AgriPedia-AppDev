@@ -166,3 +166,42 @@ class CropTaskCard extends StatelessWidget {
         ),
       );
 }
+
+/// The Home note about the stored plants that could not be loaded.
+class DamagedPlantNote extends StatelessWidget {
+  final int count;
+
+  const DamagedPlantNote({super.key, required this.count});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        // A screen reader announces the note when it appears.
+        liveRegion: true,
+        child: Container(
+          decoration: _cardDecoration(),
+          padding: const EdgeInsets.all(15.0),
+          child: Row(
+            children: [
+              const Icon(Icons.warning_amber, size: 24, color: _textColor),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  count == 1
+                      ? '1 saved plant could not be loaded. It is still saved '
+                          'on this phone. You can add it again with Add Crop.'
+                      : '$count saved plants could not be loaded. They are '
+                          'still saved on this phone. You can add them again '
+                          'with Add Crop.',
+                  style: const TextStyle(
+                    color: _textColor,
+                    fontSize: 14,
+                    fontFamily: 'Inter',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+}

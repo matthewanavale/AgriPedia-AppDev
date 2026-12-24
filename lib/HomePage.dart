@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:logger/logger.dart';
 import 'CropData.dart';
 import 'WeatherPage.dart';
 import 'AddCrop.dart';
@@ -26,8 +25,6 @@ class MyHomePage extends StatefulWidget {
 }
 
 class Home extends State<MyHomePage> {
-  var logger = Logger();
-
   // The task list and the page both scroll, so the list has its own controller.
   final _taskScroll = ScrollController();
 
@@ -131,9 +128,7 @@ class Home extends State<MyHomePage> {
   @override
   Widget build(BuildContext context) {
     final cropDataManager = context.watch<CropDataManager>();
-    final crops = cropDataManager.cropList;
 
-    logger.d(crops);
     return Scaffold(
       backgroundColor: const Color.fromRGBO(246, 245, 245, 1),
       appBar: AppBar(
@@ -159,6 +154,10 @@ class Home extends State<MyHomePage> {
           width: double.infinity,
           child: Column(
             children: [
+              if (cropDataManager.damagedCount > 0) ...[
+                _fitWidth(DamagedPlantNote(count: cropDataManager.damagedCount)),
+                const SizedBox(height: 15),
+              ],
               _fitWidth(cropSummary(cropDataManager)),
               const SizedBox(height: 15),
               _fitWidth(taskList(cropDataManager)),
