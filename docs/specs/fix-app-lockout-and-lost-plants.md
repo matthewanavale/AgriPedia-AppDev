@@ -292,6 +292,6 @@ Checked against `docs/UI-GUIDELINES.md`.
 - [x] 5 implement (tests green)
 - [x] 6 verify (adapter commands green; classify on the diff)
 - [x] 6a code gate: data-safety, correctness, a11y, ux, ui, docs-accuracy (`docs/reviews/fix-app-lockout-and-lost-plants-argus-<lens>.md`)
-- [ ] 7 PR opened: <url>
-- [ ] 8 CI green
+- [x] 7 PR opened: https://github.com/matthewanavale/AgriPedia-AppDev/pull/3
+- [ ] 8 CI green (CI is off. The local results are in the PR body)
 Stopped at: —. Resume: /convene resume fix/app-lockout-and-lost-plants
