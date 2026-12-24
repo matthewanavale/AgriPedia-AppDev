@@ -61,6 +61,9 @@ class FuzzyLogic {
     return SoilResult.tooWet;
   }
 
+  /// The raw temperature, humidity, or light text as a whole number.
+  static int? wholeReading(String raw) => int.tryParse(raw) ?? 0;
+
   static String getHumidityRecommendation(int humidity) {
     if (humidity < 50) {
       return 'Start misting or spraying water.';
