@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:agripedia/CropManager.dart';
 import 'package:agripedia/FuzzyLogic.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -200,5 +203,197 @@ void main() {
     manager.dispose();
     await pumpEventQueue();
     expect(source.activeTotal, 0);
+  });
+
+  group('damaged entries', () {
+    final kamatis = storedCrop(crop('s1', name: 'Kamatis'));
+    final basil = storedCrop(crop('s3', name: 'Basil'));
+
+    /// Each damaged entry that is not JSON, or has a name, contains "Lihim".
+    const damagedKinds = {
+      'an empty text': '',
+      'text that is not JSON': 'Lihim',
+      'JSON that is not complete': '{"devID":"s2","name":"Lihim',
+      'JSON null': 'null',
+      'a JSON number': '42',
+      'a JSON list': '["Lihim"]',
+      'a missing field': '{"devID":"s2","name":"Lihim"}',
+      'a field of a wrong type': '{"devID":"s2","name":"Lihim",'
+          '"plantedDate":"05/03/2024","temperature":25,"humidity":"60",'
+          '"lightIntensity":"300","soil":"560","soilNeed":"damp"}',
+    };
+    final notJson = damagedKinds['JSON that is not complete']!;
+    final missingField = damagedKinds['a missing field']!;
+
+    void store(List<String> entries) =>
+        SharedPreferences.setMockInitialValues({'crops': entries});
+
+    Future<List<String>> stored() async =>
+        (await SharedPreferences.getInstance()).getStringList('crops') ?? [];
+
+    List<String> idsOf(CropDataManager manager) =>
+        manager.cropList.map((crop) => crop.devID).toList();
+
+    // A dynamic call, so that this file also compiles on the base of the fix,
+    // which has no `damagedCount`.
+    int damagedCountOf(CropDataManager manager) =>
+        (manager as dynamic).damagedCount as int;
+
+    for (final MapEntry(key: kind, value: damaged) in damagedKinds.entries) {
+      test('AC1: the good plants load in their order next to $kind', () async {
+        store([kamatis, damaged, basil]);
+        await manager.loadCrops();
+        expect(idsOf(manager), ['s1', 's3']);
+        expect(manager.cropList.map((c) => c.name), ['Kamatis', 'Basil']);
+        expect(damagedCountOf(manager), 1);
+      });
+    }
+
+    final changes = <String, (void Function(), List<String>)>{
+      'an add': (
+        () => manager.addCrop(crop('s4', name: 'Okra')),
+        ['s1', 's3', 's4'],
+      ),
+      'an edit': (
+        () => manager.updateCropData('s1', name: 'Talong'),
+        ['s1', 's3'],
+      ),
+      'a delete': (() => manager.removeCrop('s1'), ['s3']),
+      'a sensor reading': (
+        () => source.send(
+              's1',
+              '2025-06-15',
+              {'10:00:00': reading(soil: 440)},
+            ),
+        ['s1', 's3'],
+      ),
+    };
+    for (final MapEntry(key: name, value: (change, ids)) in changes.entries) {
+      test('AC2: $name keeps all damaged entries, also two with the same text',
+          () async {
+        store([notJson, kamatis, missingField, notJson, basil]);
+        await manager.loadCrops();
+        final before = manager.cropList.map((crop) => crop.toJson()).toList();
+        change();
+        await pumpEventQueue();
+
+        final good = manager.cropList.map((crop) => crop.toJson()).toList();
+        expect(idsOf(manager), ids);
+        expect(good, isNot(before), reason: 'the change did not run');
+        // The good entries are first (D5).
+        final entries = await stored();
+        expect(entries.take(good.length), good);
+        expect(
+          entries.skip(good.length),
+          unorderedEquals([notJson, missingField, notJson]),
+        );
+
+        final next = CropDataManager(source: FakeSensorSource());
+        await next.loadCrops();
+        expect(next.cropList.map((crop) => crop.toJson()), good);
+        expect(damagedCountOf(next), 3);
+      });
+    }
+
+    test('AC3: repeated and simultaneous loads do not change the count',
+        () async {
+      store([kamatis, notJson, notJson, basil]);
+      await manager.loadCrops();
+      await manager.loadCrops();
+      await Future.wait([for (var i = 0; i < 3; i++) manager.loadCrops()]);
+      expect(idsOf(manager), ['s1', 's3']);
+      expect(damagedCountOf(manager), 2);
+
+      await manager.saveCrops();
+      await Future.wait([for (var i = 0; i < 3; i++) manager.loadCrops()]);
+      await manager.saveCrops();
+      expect(damagedCountOf(manager), 2);
+      expect(await stored(), hasLength(4));
+      expect((await stored()).where((entry) => entry == notJson), hasLength(2));
+    });
+
+    test('AC3: the count follows the storage', () async {
+      store([kamatis, notJson]);
+      await manager.loadCrops();
+      expect(damagedCountOf(manager), 1);
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('crops');
+      await manager.loadCrops();
+      expect(damagedCountOf(manager), 0);
+    });
+
+    test('AC4: with only damaged entries, an added plant is saved next to them',
+        () async {
+      store([notJson, missingField]);
+      await manager.loadCrops();
+      expect(manager.cropList, isEmpty);
+      expect(damagedCountOf(manager), 2);
+
+      final okra = crop('s4', name: 'Okra');
+      manager.addCrop(okra);
+      await pumpEventQueue();
+      expect(
+        await stored(),
+        unorderedEquals([okra.toJson(), notJson, missingField]),
+      );
+    });
+
+    test('AC5: a crop with no soil need loads next to a damaged entry',
+        () async {
+      final old = jsonDecode(kamatis) as Map<String, dynamic>
+        ..remove('soilNeed');
+      store([notJson, jsonEncode(old)]);
+      await manager.loadCrops();
+      expect(idsOf(manager), ['s1']);
+      expect(manager.cropList.single.name, 'Kamatis');
+      expect(manager.cropList.single.soilNeed, SoilNeed.damp);
+      expect(damagedCountOf(manager), 1);
+    });
+
+    test('AC6: clear removes the damaged entries from storage and memory',
+        () async {
+      store([kamatis, notJson]);
+      await manager.loadCrops();
+      expect(damagedCountOf(manager), 1);
+
+      await manager.clearCrops();
+      expect(damagedCountOf(manager), 0);
+      expect(await stored(), isEmpty);
+
+      final okra = crop('s4', name: 'Okra');
+      manager.addCrop(okra);
+      await pumpEventQueue();
+      expect(await stored(), [okra.toJson()]);
+    });
+
+    for (final (kind, damaged) in [
+      ('good entries only', <String>[]),
+      ('damaged entries', damagedKinds.values.toList()),
+    ]) {
+      test('AC14: the log has no stored text ($kind)', () async {
+        final log = <String>[];
+        await runZoned(
+          () async {
+            store([kamatis, ...damaged, basil]);
+            await manager.loadCrops();
+            manager.addCrop(crop('s4', name: 'Okra'));
+            source.send('s1', '2025-06-15', {'10:00:00': reading(soil: 440)});
+            await pumpEventQueue();
+            expect(manager.findCropByID('s1').soil, '440');
+            await manager.loadCrops();
+            manager.updateCropData('s1', name: 'Talong');
+            manager.removeCrop('s3');
+            await pumpEventQueue();
+          },
+          zoneSpecification: ZoneSpecification(
+            print: (_, __, ___, line) => log.add(line),
+          ),
+        );
+        expect(log, isNotEmpty, reason: 'the test did not capture the log');
+        final words = RegExp('Kamatis|Basil|Okra|Talong|Lihim');
+        expect(log.where(words.hasMatch), isEmpty);
+      });
+    }
   });
 }

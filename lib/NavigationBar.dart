@@ -70,10 +70,6 @@ class NavigationBarState extends State<MyNavigation> {
                  icon:  SvgPicture.asset('assets/Cropedia-grey.svg', ),
                  activeIcon: SvgPicture.asset('assets/Cropedia-Green.svg', ),
                  label: 'Cropedia'),
-          BottomNavigationBarItem(
-              icon:  SvgPicture.asset('assets/Cropedia-grey.svg', ),
-              activeIcon: SvgPicture.asset('assets/Cropedia-Green.svg', ),
-              label: 'test'),
         ],
         onTap: (index) {
           setState(() {
@@ -83,7 +79,7 @@ class NavigationBarState extends State<MyNavigation> {
         },
 
         selectedItemColor: const Color.fromRGBO(0, 105, 46, 1),
-        unselectedItemColor: const Color.fromRGBO(175, 183, 187, 1),
+        unselectedItemColor: const Color.fromRGBO(69, 90, 100, 1),
 
         selectedLabelStyle: const TextStyle(
           fontSize: 12, // Set the font size for the selected label
