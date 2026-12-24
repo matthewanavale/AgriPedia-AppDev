@@ -94,8 +94,6 @@ New work follows the checklist. Fix these when you change the screen.
   370, wider than a 360 dp phone.
 - Item 9 — Weather card — a failed request leaves "null°C" and
   "Loading City..." on screen, with no error state.
-- Item 3 — Bottom navigation (`lib/NavigationBar.dart`) — a fourth item, "test",
-  has no page behind it.
 
 ## How /ship uses this
 

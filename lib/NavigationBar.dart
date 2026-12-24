@@ -70,10 +70,6 @@ class NavigationBarState extends State<MyNavigation> {
                  icon:  SvgPicture.asset('assets/Cropedia-grey.svg', ),
                  activeIcon: SvgPicture.asset('assets/Cropedia-Green.svg', ),
                  label: 'Cropedia'),
-          BottomNavigationBarItem(
-              icon:  SvgPicture.asset('assets/Cropedia-grey.svg', ),
-              activeIcon: SvgPicture.asset('assets/Cropedia-Green.svg', ),
-              label: 'test'),
         ],
         onTap: (index) {
           setState(() {
