@@ -165,16 +165,68 @@ data changes, so a rollback loses no data.
 - **Manual check before deploy:** add a plant while its sensor is off, and read
   its cards. Then turn the sensor on, and check that the cards change.
 
+## Implementation plan
+
+### Design (user-facing changes only)
+
+- **Analog:** the soil task card (`getTaskSoil` in `lib/HomePage.dart`). The
+  three cards use its words, its icon, and its label for a missing reading.
+- **Checklist:** `docs/UI-GUIDELINES.md` items 1, 5, 8, 9, 11, and 12 apply.
+- **States:** empty: "No reading yet". Success: the usual advice. Loading and
+  error do not change.
+
+### Changes, in order
+
+1. `lib/FuzzyLogic.dart` — modify.
+   - Add `static int? wholeReading(String raw)`. It uses `double.tryParse`. It
+     gives null if the value is null or not finite. Otherwise it gives
+     `value.round()`.
+   - In `getLightRecommendation` and `getLightStatus`, change the limit of the
+     moderate band from `<= 200` to `< 280`. No other limit changes.
+   - `soilPercent` does not change.
+2. `lib/HomePage.dart` — modify.
+   - `getTaskTemp`, `getTaskHumid`, and `getTaskLight` use `wholeReading`. For
+     null, they show a `CropTaskCard` with the label "Temperature", "Humidity",
+     or "Light", and the words and the icon of `SoilResult.noReading`. One
+     private function makes this card for all three.
+   - `_checkConditions` uses `wholeReading`. It skips a null value and still
+     checks the other values of the plant.
+3. `test/fuzzy_logic_test.dart` — modify. Add AC3 to AC6, and the texts of AC1
+   for `wholeReading`.
+4. `test/sensor_advice_test.dart` — modify. Keep the 20 tests. Add AC1, AC2, and
+   AC7 to AC9.
+
+`lib/widgets/crop_cards.dart` does not change.
+
+### Tests step
+
+- In the tests step, Crew also adds `wholeReading` to `lib/FuzzyLogic.dart` with
+  the behavior of today: `int.tryParse(raw) ?? 0`. The tests then compile, and
+  they fail for the reason in the spec.
+- Each new test name starts with its criterion, for example "AC1: ...".
+- AC4, AC6, AC8, and the screen reader part of AC9 can pass before the fix.
+  They are guards.
+
+### Flow
+
+Stored text → `wholeReading` → null: the "No reading yet" card. A number: the
+usual status and advice.
+
+### Out of plan
+
+- The spec section "Scope" lists what is out of scope.
+- No new package. No change to the stored format or to the platform projects.
+
 ## Council status
 - [x] 1 branch
 - [x] 2 spec
 - [x] 2a spec gate, round 1: READY, 4 minor findings fixed (`docs/reviews/fix-wrong-sensor-advice-atlas-r1.md`)
 - [x] 2a human approval: matthewanavale, 2026-12-24, reviewed commit `9edc181` (`what-hash` written)
-- [ ] 3 implementation plan
+- [x] 3 implementation plan
 - [ ] 4 failing tests (fail confirmed for the spec's reason)
 - [ ] 5 implement (tests green)
 - [ ] 6 verify (adapter commands green; classify on the diff)
 - [ ] 6a code gate: pending (`docs/reviews/fix-wrong-sensor-advice-argus-<lens>.md`)
 - [ ] 7 PR opened: pending
 - [ ] 8 CI green (CI is off. The local results go in the PR body)
-Stopped at: spec. Resume: /convene resume fix/wrong-sensor-advice
+Stopped at: plan. Resume: /convene resume fix/wrong-sensor-advice
