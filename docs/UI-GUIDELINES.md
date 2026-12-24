@@ -94,6 +94,9 @@ New work follows the checklist. Fix these when you change the screen.
   370, wider than a 360 dp phone.
 - Item 9 — Weather card — a failed request leaves "null°C" and
   "Loading City..." on screen, with no error state.
+- Item 11 — Welcome page (`lib/main.dart`) — the white "Continue" text on the
+  orange button has too little contrast. With very large text, the white title
+  is over the light part of the background.
 
 ## How /ship uses this
 

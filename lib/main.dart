@@ -115,7 +115,18 @@ class _MyWelcomePageState extends State<MyWelcomePage> {
                         child: Stack(
                           children: [
                             Positioned.fill(
-                              child: SvgPicture.asset('assets/bg-welcome.svg'),
+                              // A lower box crops the sky, so that the picture
+                              // still fills the width. A very low box shows the
+                              // whole picture, smaller.
+                              child: LayoutBuilder(
+                                builder: (context, box) => SvgPicture.asset(
+                                  'assets/bg-welcome.svg',
+                                  fit: box.maxHeight < box.maxWidth
+                                      ? BoxFit.contain
+                                      : BoxFit.cover,
+                                  alignment: Alignment.bottomCenter,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -123,6 +134,7 @@ class _MyWelcomePageState extends State<MyWelcomePage> {
                     ),
                     const Text(
                       'Monitoring Crop Growth',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: 'Lato',
                         fontSize: 24,

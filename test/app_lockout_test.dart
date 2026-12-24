@@ -127,6 +127,22 @@ void main() {
     }
   });
 
+  group('the Welcome picture', () {
+    for (final (size, fit) in const [
+      (Size(360, 640), BoxFit.cover),
+      (Size(640, 360), BoxFit.contain),
+    ]) {
+      final name = '${size.width.toInt()}x${size.height.toInt()}';
+      testWidgets('the fit is ${fit.name} at $name dp', (tester) async {
+        setPhone(tester, size: size);
+        await tester.pumpWidget(testApp(manager, const MyWelcomePage()));
+        await tester.pump(const Duration(seconds: 5));
+        final picture = tester.widget<SvgPicture>(find.byType(SvgPicture));
+        expect(picture.fit, fit);
+      });
+    }
+  });
+
   group('S2: one damaged entry in the stored crops', () {
     const damagedEntries = {
       'text that is not complete JSON': '{"devID":"s2","name":"Sili',
@@ -243,6 +259,14 @@ void main() {
         bar(tester).items.map((item) => item.label),
         ['Home', 'Analysis', 'Cropedia'],
       );
+    });
+
+    testWidgets('the names of the other tabs are readable on white',
+        (tester) async {
+      await openNavigation(tester);
+      final color = bar(tester).unselectedItemColor!;
+      final contrast = 1.05 / (color.computeLuminance() + 0.05);
+      expect(contrast, greaterThanOrEqualTo(4.5));
     });
 
     testWidgets('S3: a tap on each tab opens a screen with no error',
