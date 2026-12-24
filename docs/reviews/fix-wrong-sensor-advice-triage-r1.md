@@ -3,7 +3,7 @@
 - **Date:** 2026-12-24
 - **Report:** `docs/reviews/fix-wrong-sensor-advice-atlas-r1.md`. Verdict: READY,
   with four minor findings.
-- **State:** proposed. The owner has not approved it yet.
+- **State:** approved by the owner on 2026-12-24, with option (b) for A2.
 - **Round 2:** not necessary. Round 1 has no blocker and no major finding.
 
 | ID | Problem | Group | Proposal |

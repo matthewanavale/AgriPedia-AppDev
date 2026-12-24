@@ -43,10 +43,11 @@ date order and the age of a reading. The third is about alerts.
 | D1 | For a missing reading, the task card says "No reading yet" and "Check that the sensor is on." These are the words of the soil card. | [you] |
 | D2 | The app rounds a valid reading to the nearest whole number, and then finds the advice. A half rounds away from zero, thus 26.5 becomes 27. The soil percent uses the same rule. | [you] |
 | D3 | A light reading from 201 to 279 shows "Light intensity is moderate." and "Maintain current lighting level." These are the words for 151 to 200. | [you] |
-| D4 | For a missing reading, the first line of the task card names the measurement: "Temperature: No reading yet", "Humidity: No reading yet", or "Light: No reading yet". The word "Status" does not tell the user which reading is missing. The soil card already uses "Soil:". | [code: lib/HomePage.dart:328] |
+| D4 | For a missing reading, the status line of the task card names the measurement: "Temperature: No reading yet", "Humidity: No reading yet", or "Light: No reading yet". The plant name stays on the line above it. The word "Status" does not tell the user which reading is missing. The soil card already uses "Soil:". | [code: lib/HomePage.dart:328] |
 | D5 | For a missing reading, the task card shows the question mark icon of the soil card. | [doc: docs/UI-GUIDELINES.md] |
 | D6 | For a valid reading, the task card keeps its layout and its words, except for D2 and D3. | [general] |
-| D7 | The alert check skips a missing reading. Alerts do not start to fire because of this change. | [doc: docs/specs/feat-any-plant.md] |
+| D7 | The alert check skips a missing reading. The alert check and the task cards use the same tested rule to change a text to a number. A test of the skip itself comes with the alerts pull request, because no alert can fire today. (A2) | [you] |
+| D9 | Alerts do not start to fire because of this change. | [doc: docs/specs/feat-any-plant.md] |
 | D8 | A reading of 0 is a valid reading. The app cannot see the difference between a real 0 and a sensor fault that sends 0. This is an accepted risk, the same as for soil. | [doc: docs/specs/feat-any-plant.md] |
 
 ## Scope
@@ -129,12 +130,14 @@ in the symptoms, and 7 control tests pass.
 - [ ] AC7. When a reading arrives from the sensor, a card with "No reading yet"
   changes to the usual advice with no app restart.
 - [ ] AC8. A load of plants with missing readings, with decimals, and with light
-  from 201 to 279 sends no alert.
+  from 201 to 279 sends no alert. This is a guard for D9. It does not prove the
+  skip of D7.
 - [ ] AC9. The task cards for missing readings fit a 360x640 dp phone at text
   scale 1 and 2, with no cut text. A screen reader reads each card as one unit.
 - [ ] The regression test fails on the base and passes on the branch.
-- [ ] All tests, lint, format check, and build pass. Lint shows no more than the
-  93 messages of today.
+- [ ] All tests, lint, format check, and build pass. `flutter analyze
+  --no-fatal-infos --no-fatal-warnings` shows no more than 93 messages. This is
+  the number that the command gives on `77fb250`.
 - [ ] Human review complete.
 
 ## Rollout and rollback
@@ -150,6 +153,7 @@ data changes, so a rollback loses no data.
 | The light advice for 201 to 279 is wrong for some plants. | The owner approved the words (D3). They ask the user to change nothing. |
 | A sensor fault sends 0 or another false number. | Accepted (D8). |
 | A new plant shows four cards with "No reading yet" until the first reading. | This is correct. Each card names its measurement (D4). |
+| A sensor is on, but its reading has no temperature, humidity, or light. The card then says "Check that the sensor is on.", also when an earlier value was valid. | Accepted. The words are not exact for this case, but the app does not give false advice. (A3) |
 | A decimal near a limit gives the advice of the next band. | D2 sets the rule. AC3 tests both sides. |
 
 ## Test plan
@@ -164,7 +168,7 @@ data changes, so a rollback loses no data.
 ## Council status
 - [x] 1 branch
 - [x] 2 spec
-- [ ] 2a spec gate, round 1: pending (`docs/reviews/fix-wrong-sensor-advice-atlas-r1.md`)
+- [x] 2a spec gate, round 1: READY, 4 minor findings fixed (`docs/reviews/fix-wrong-sensor-advice-atlas-r1.md`)
 - [ ] 2a human approval: pending (`what-hash` written)
 - [ ] 3 implementation plan
 - [ ] 4 failing tests (fail confirmed for the spec's reason)
