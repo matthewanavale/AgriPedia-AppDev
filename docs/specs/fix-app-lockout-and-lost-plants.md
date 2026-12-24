@@ -48,8 +48,14 @@ them. The "test" tab opens an error.
 | D11 | The type is `fix`, because question 7 of the type rules in `.claude/skills/convene/SKILL.md` is the first "yes". The note is the error state of the corrected load, which item 9 of `docs/UI-GUIDELINES.md` asks for. It is not a separate capability. (A8) | [rule] |
 | D12 | With only damaged entries, the note shows above the usual "No Crops Found" and "No Tasks Available" texts. These texts do not change. (A3) | [you] |
 | D13 | A screen reader announces the note when it appears. The announcement can repeat each time that the Home page opens. (A7) | [you] |
-| D14 | The app log does not contain the text of a stored entry. This includes good entries and damaged entries. The log can contain counts, sensor IDs, and error types. (A1) | [you] |
+| D14 | The log lines of `lib/CropManager.dart` and `lib/HomePage.dart` do not contain the text of a stored entry. This includes good entries and damaged entries. The log can contain counts, sensor IDs, and error types. (A1) | [you] |
 | D15 | Two damaged entries with the same text are two entries. The app keeps both. (A2) | [you] |
+
+Errata:
+
+- E1: D14 said "the app log", but the scope has only two files. D14 now names
+  these files. `lib/Dashboard.dart:177` also logs a stored plant. That line
+  stays for the Dashboard phase. [you]
 
 ## Scope
 
@@ -190,7 +196,7 @@ fix is safer than a rollback after the release.
 | The user adds the same sensor again, and storage holds two entries for it. | This is accepted. The damaged entry stays and does not show as a plant (D8). |
 | The value at `crops` is not a string list. | Not in this change. The app writes only a string list to this key. |
 | Plants that this bug already removed. | The app cannot bring them back. |
-| The log shows private text from a damaged entry. | D14 removes stored text from all log lines, also the text that a `FormatException` includes. AC14 tests this. |
+| The log shows private text from a damaged entry. | D14 removes stored text from the log lines of the two files, also the text that a `FormatException` includes. AC14 tests this. |
 
 ## Test plan
 
@@ -272,6 +278,7 @@ Checked against `docs/UI-GUIDELINES.md`.
 - [x] 2 spec
 - [x] 2a spec gate, round 1: READY (`docs/reviews/fix-app-lockout-and-lost-plants-atlas-r1.md`)
 - [x] 2a human approval: matthewanavale, 2026-12-24, reviewed commit `adff1b8` (`what-hash` written)
+- [x] 2a erratum E1 approved: matthewanavale, 2026-12-24
 - [x] 3 implementation plan
 - [x] 4 failing tests (fail confirmed for the spec's reason)
 - [ ] 5 implement (tests green)
