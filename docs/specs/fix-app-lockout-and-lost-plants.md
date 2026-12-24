@@ -268,6 +268,14 @@ Checked against `docs/UI-GUIDELINES.md`.
 4. An add, an edit, a delete, or a reading calls `saveCrops`. It writes both
    lists back.
 
+### Changes after the code gate
+
+- `lib/main.dart`: the picture fills the width on a small phone, and the title is
+  in the center (G-UI-1, G-UI-2). [you]
+- `lib/NavigationBar.dart` and `assets/Home-grey.svg`: darker gray for the tabs
+  that are not selected (G-A11Y-2). [you]
+- `docs/UI-GUIDELINES.md`: a known debt entry for the Welcome page contrast.
+
 ### Out of plan
 
 - All items in "Out of scope".
@@ -283,7 +291,7 @@ Checked against `docs/UI-GUIDELINES.md`.
 - [x] 4 failing tests (fail confirmed for the spec's reason)
 - [x] 5 implement (tests green)
 - [x] 6 verify (adapter commands green; classify on the diff)
-- [ ] 6a code gate: <lenses> (`docs/reviews/fix-app-lockout-and-lost-plants-argus-<lens>.md`)
+- [x] 6a code gate: data-safety, correctness, a11y, ux, ui, docs-accuracy (`docs/reviews/fix-app-lockout-and-lost-plants-argus-<lens>.md`)
 - [ ] 7 PR opened: <url>
 - [ ] 8 CI green
-Stopped at: tests (the tests checkpoint for Critical). Resume: /convene resume fix/app-lockout-and-lost-plants
+Stopped at: —. Resume: /convene resume fix/app-lockout-and-lost-plants
