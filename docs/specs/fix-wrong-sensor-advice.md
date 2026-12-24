@@ -204,8 +204,8 @@ data changes, so a rollback loses no data.
   the behavior of today: `int.tryParse(raw) ?? 0`. The tests then compile, and
   they fail for the reason in the spec.
 - Each new test name starts with its criterion, for example "AC1: ...".
-- AC4, AC6, AC8, and the screen reader part of AC9 can pass before the fix.
-  They are guards.
+- The reading `0` of AC4, AC6, and AC8 can pass before the fix. They are
+  guards.
 
 ### Flow
 
@@ -224,9 +224,9 @@ usual status and advice.
 - [x] 2a human approval: matthewanavale, 2026-12-24, reviewed commit `9edc181` (`what-hash` written)
 - [x] 3 implementation plan
 - [x] 4 failing tests (59 fail for the reason in the spec: 13 repro tests and 46 new; 184 pass)
-- [x] 5 implement (tests green: 243 app tests)
+- [x] 5 implement (tests green: 244 app tests after the code gate)
 - [x] 6 verify (adapter commands green; classify on the diff: Critical)
-- [ ] 6a code gate: pending (`docs/reviews/fix-wrong-sensor-advice-argus-<lens>.md`)
+- [x] 6a code gate: ui PASS; correctness, a11y, ux, docs-accuracy PASS_WITH_ADVISORIES (`docs/reviews/fix-wrong-sensor-advice-argus-<lens>.md`)
 - [ ] 7 PR opened: pending
 - [ ] 8 CI green (CI is off. The local results go in the PR body)
 Stopped at: —. Resume: /convene resume fix/wrong-sensor-advice
