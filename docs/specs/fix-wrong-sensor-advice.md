@@ -223,10 +223,10 @@ usual status and advice.
 - [x] 2a spec gate, round 1: READY, 4 minor findings fixed (`docs/reviews/fix-wrong-sensor-advice-atlas-r1.md`)
 - [x] 2a human approval: matthewanavale, 2026-12-24, reviewed commit `9edc181` (`what-hash` written)
 - [x] 3 implementation plan
-- [ ] 4 failing tests (fail confirmed for the spec's reason)
+- [x] 4 failing tests (59 fail for the reason in the spec: 13 repro tests and 46 new; 184 pass)
 - [ ] 5 implement (tests green)
 - [ ] 6 verify (adapter commands green; classify on the diff)
 - [ ] 6a code gate: pending (`docs/reviews/fix-wrong-sensor-advice-argus-<lens>.md`)
 - [ ] 7 PR opened: pending
 - [ ] 8 CI green (CI is off. The local results go in the PR body)
-Stopped at: plan. Resume: /convene resume fix/wrong-sensor-advice
+Stopped at: tests. Resume: /convene resume fix/wrong-sensor-advice
