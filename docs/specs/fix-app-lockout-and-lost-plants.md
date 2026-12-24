@@ -281,8 +281,8 @@ Checked against `docs/UI-GUIDELINES.md`.
 - [x] 2a erratum E1 approved: matthewanavale, 2026-12-24
 - [x] 3 implementation plan
 - [x] 4 failing tests (fail confirmed for the spec's reason)
-- [ ] 5 implement (tests green)
-- [ ] 6 verify (adapter commands green; classify on the diff)
+- [x] 5 implement (tests green)
+- [x] 6 verify (adapter commands green; classify on the diff)
 - [ ] 6a code gate: <lenses> (`docs/reviews/fix-app-lockout-and-lost-plants-argus-<lens>.md`)
 - [ ] 7 PR opened: <url>
 - [ ] 8 CI green
