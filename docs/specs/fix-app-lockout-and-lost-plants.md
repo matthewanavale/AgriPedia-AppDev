@@ -273,10 +273,10 @@ Checked against `docs/UI-GUIDELINES.md`.
 - [x] 2a spec gate, round 1: READY (`docs/reviews/fix-app-lockout-and-lost-plants-atlas-r1.md`)
 - [x] 2a human approval: matthewanavale, 2026-12-24, reviewed commit `adff1b8` (`what-hash` written)
 - [x] 3 implementation plan
-- [ ] 4 failing tests (fail confirmed for the spec's reason)
+- [x] 4 failing tests (fail confirmed for the spec's reason)
 - [ ] 5 implement (tests green)
 - [ ] 6 verify (adapter commands green; classify on the diff)
 - [ ] 6a code gate: <lenses> (`docs/reviews/fix-app-lockout-and-lost-plants-argus-<lens>.md`)
 - [ ] 7 PR opened: <url>
 - [ ] 8 CI green
-Stopped at: before the human approval. Resume: /convene resume fix/app-lockout-and-lost-plants
+Stopped at: tests (the tests checkpoint for Critical). Resume: /convene resume fix/app-lockout-and-lost-plants
