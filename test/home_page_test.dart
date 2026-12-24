@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:agripedia/AddCrop.dart';
 import 'package:agripedia/CropData.dart';
 import 'package:agripedia/CropManager.dart';
@@ -5,8 +7,10 @@ import 'package:agripedia/FuzzyLogic.dart';
 import 'package:agripedia/HomePage.dart';
 import 'package:agripedia/widgets/crop_cards.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 
@@ -26,6 +30,7 @@ void main() {
   Future<void> openHome(
     WidgetTester tester,
     List<CropData> crops, {
+    List<String> damaged = const [],
     Size size = const Size(400, 2000),
     double textScale = 1,
     Future<void> Function({required String title, required String body})?
@@ -33,7 +38,10 @@ void main() {
   }) async {
     // The phone is tall, so that only AC33 depends on the page height.
     setPhone(tester, size: size, textScale: textScale);
-    storeCrops(crops);
+    // The damaged entries are first, so that the page must not depend on order.
+    SharedPreferences.setMockInitialValues({
+      'crops': [...damaged, ...crops.map(storedCrop)],
+    });
     await tester.pumpWidget(testApp(
       manager,
       MyHomePage(weatherCard: weather, notify: notify),
@@ -341,5 +349,126 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(taskOf('s1', 'A little dry'), findsOneWidget);
+  });
+
+  group('damaged-plant note', () {
+    const oneNote = '1 saved plant could not be loaded. It is still saved on '
+        'this phone. You can add it again with Add Crop.';
+    const twoNote = '2 saved plants could not be loaded. They are still saved '
+        'on this phone. You can add them again with Add Crop.';
+    const damaged = '{"devID":"s9","name":"Lihim';
+
+    // By name, so that this file also compiles on the base of the fix, which
+    // has no such widget.
+    final note = find.byWidgetPredicate(
+      (w) => w.runtimeType.toString() == 'DamagedPlantNote',
+    );
+
+    for (final (count, words) in [(1, oneNote), (2, twoNote)]) {
+      testWidgets('AC7: the note shows its exact words for $count',
+          (tester) async {
+        await openHome(
+          tester,
+          [crop('s1')],
+          damaged: List.filled(count, damaged),
+        );
+        expect(find.text(words), findsOneWidget);
+        expect(find.textContaining('could not be loaded'), findsOneWidget);
+      });
+    }
+
+    testWidgets('AC7: with no damaged entry, the note does not show',
+        (tester) async {
+      await openHome(tester, [crop('s1')]);
+      expect(find.byType(CropSummaryCard), findsOneWidget);
+      expect(note, findsNothing);
+      expect(find.textContaining('could not be loaded'), findsNothing);
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      for (final (count, words) in [(1, oneNote), (2, twoNote)]) {
+        testWidgets('AC8: the note for $count fits 360x640, text x$scale',
+            (tester) async {
+          await openHome(
+            tester,
+            [crop('s1')],
+            damaged: List.filled(count, damaged),
+            size: const Size(360, 640),
+            textScale: scale,
+          );
+          expect(note, findsOneWidget);
+          expect(
+            find.descendant(of: note, matching: find.byType(Icon)),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: note, matching: find.text(words)),
+            findsOneWidget,
+          );
+          expectNoOverflow(tester);
+          expectInFull(tester, words);
+          final box = tester.getRect(note);
+          expect(box.left, greaterThanOrEqualTo(0));
+          expect(box.right, lessThanOrEqualTo(360));
+          expect(
+            box.bottom,
+            lessThanOrEqualTo(tester.getRect(summaryOf('s1')).top),
+          );
+        });
+      }
+    }
+
+    testWidgets('AC9: a screen reader reads the note as one unit, and at once',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openHome(
+        tester,
+        [crop('s1', name: 'Kamatis')],
+        damaged: [damaged],
+      );
+      final nodes = tester.semantics
+          .simulatedAccessibilityTraversal()
+          .where((node) => node.label.contains('could not be loaded'));
+      expect(nodes, hasLength(1));
+      expect(nodes.single.label, contains(oneNote));
+      expect(nodes.single.label, isNot(contains('Kamatis')));
+      expect(nodes.single.hasFlag(SemanticsFlag.isLiveRegion), isTrue);
+      semantics.dispose();
+    });
+
+    testWidgets('AC15: with only damaged entries, the note is above the texts',
+        (tester) async {
+      await openHome(tester, [], damaged: [damaged, damaged]);
+      final bottom = tester.getRect(find.text(twoNote)).bottom;
+      for (final text in [
+        'No Crops Found.\nPlease Add a Crop First.',
+        'No Tasks Available.\nAdd a Crop First.',
+      ]) {
+        expect(find.text(text), findsOneWidget);
+        expect(tester.getRect(find.text(text)).top, greaterThan(bottom));
+      }
+    });
+
+    for (final (kind, entries) in [
+      ('good entries only', <String>[]),
+      ('a damaged entry', [damaged]),
+    ]) {
+      testWidgets('AC14: a view of the page logs no stored text ($kind)',
+          (tester) async {
+        final log = <String>[];
+        await runZoned(
+          () => openHome(
+            tester,
+            [crop('s1', name: 'Kamatis')],
+            damaged: entries,
+          ),
+          zoneSpecification: ZoneSpecification(
+            print: (_, __, ___, line) => log.add(line),
+          ),
+        );
+        expect(log, isNotEmpty, reason: 'the test did not capture the log');
+        expect(log.where(RegExp('Kamatis|Lihim').hasMatch), isEmpty);
+      });
+    }
   });
 }

@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:agripedia/AnalysisPage.dart';
 import 'package:agripedia/CropManager.dart';
+import 'package:agripedia/Cropedia.dart';
 import 'package:agripedia/HomePage.dart';
 import 'package:agripedia/NavigationBar.dart';
 import 'package:agripedia/main.dart';
 import 'package:agripedia/widgets/crop_cards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,6 +49,79 @@ void main() {
           reason: '"Continue" is below the bottom of the screen',
         );
         expect(button.hitTestable(), findsOneWidget);
+        expect(layoutError, isNull);
+      });
+    }
+
+    final button = find.widgetWithText(ElevatedButton, 'Continue');
+
+    /// Opens the Welcome page, with a small page in the place of the tabs.
+    Future<void> openWelcome(
+      WidgetTester tester,
+      Size size, {
+      double textScale = 1,
+    }) async {
+      setPhone(tester, size: size, textScale: textScale);
+      await tester.pumpWidget(MaterialApp(
+        theme: ThemeData(fontFamily: 'Inter'),
+        routes: {'/second': (_) => const Text('Second page')},
+        home: const MyWelcomePage(),
+      ));
+      // The page removes the splash screen after 5 seconds.
+      await tester.pump(const Duration(seconds: 5));
+    }
+
+    double pictureHeight(WidgetTester tester) =>
+        tester.getSize(find.byType(SvgPicture)).height;
+
+    for (final size in const [Size(360, 640), Size(360, 780)]) {
+      final name = '${size.width.toInt()}x${size.height.toInt()}';
+      testWidgets('AC10: "Continue" shows with no scroll at $name dp',
+          (tester) async {
+        await openWelcome(tester, size);
+        final layoutError = tester.takeException();
+        expect(tester.getRect(button).bottom, lessThanOrEqualTo(size.height));
+        expect(button.hitTestable(), findsOneWidget);
+        expect(layoutError, isNull);
+        expectNoOverflow(tester);
+        expect(pictureHeight(tester), inExclusiveRange(200, 580));
+        // The page has nothing to scroll.
+        final page = tester.state<ScrollableState>(find.byType(Scrollable));
+        expect(page.position.maxScrollExtent, 0);
+      });
+    }
+
+    for (final (size, scale) in const [
+      (Size(360, 640), 2.0),
+      (Size(640, 360), 1.0),
+    ]) {
+      final name = '${size.width.toInt()}x${size.height.toInt()}';
+      testWidgets('AC11: a scroll shows "Continue" at $name dp, text x$scale',
+          (tester) async {
+        await openWelcome(tester, size, textScale: scale);
+        expectNoOverflow(tester);
+        await tester.dragFrom(
+          size.center(Offset.zero),
+          const Offset(0, -2000),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getRect(button).bottom, lessThanOrEqualTo(size.height));
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(find.text('Second page'), findsOneWidget);
+      });
+    }
+
+    for (final (size, height) in const [
+      (Size(411, 891), 580.0),
+      (Size(640, 360), 200.0),
+    ]) {
+      final name = '${size.width.toInt()}x${size.height.toInt()}';
+      testWidgets('AC12: the picture is $height dp high at $name dp',
+          (tester) async {
+        await openWelcome(tester, size);
+        final layoutError = tester.takeException();
+        expect(pictureHeight(tester), height);
         expect(layoutError, isNull);
       });
     }
@@ -182,6 +258,34 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         expect(tester.takeException(), isNull, reason: 'tab "$label"');
       }
+    });
+
+    testWidgets('AC13: each tab opens its own page', (tester) async {
+      const pages = {
+        'Home': MyHomePage,
+        'Analysis': Analysis,
+        'Cropedia': CropInfo,
+      };
+      await openNavigation(tester);
+      // The last tap goes back to the first tab.
+      for (final label in [...pages.keys, 'Home']) {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(BottomNavigationBar),
+            matching: find.text(label),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.takeException(), isNull, reason: 'tab "$label"');
+        for (final MapEntry(key: name, value: page) in pages.entries) {
+          expect(
+            find.byType(page),
+            name == label ? findsOneWidget : findsNothing,
+            reason: 'tab "$label"',
+          );
+        }
+      }
+      expect(bar(tester).items.map((item) => item.label), pages.keys);
     });
   });
 }
