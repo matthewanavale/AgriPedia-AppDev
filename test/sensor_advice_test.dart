@@ -251,6 +251,16 @@ void main() {
     expect(cardLines(tester), usualLines);
   });
 
+  testWidgets('AC3: a live reading with decimals shows its advice',
+      (tester) async {
+    await openHome(tester, newPlant);
+    source.send('s1', '2025-06-15', {
+      '10:00:00': reading(temp: 25.5, humidity: 60.5, light: 300.5),
+    });
+    await tester.pumpAndSettle();
+    expect(cardLines(tester), usualLines);
+  });
+
   testWidgets(
       'AC8: missing, decimal, and moderate light readings send no alert',
       (tester) async {
