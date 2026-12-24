@@ -203,12 +203,76 @@ fix is safer than a rollback after the release.
   "Continue", and tap each tab. Check that the plants from the old version show
   after the update.
 
+## Implementation plan
+
+### Design (user-facing changes only)
+
+Checked against `docs/UI-GUIDELINES.md`.
+
+- **Damaged-plant note.** It is the first item of the Home page, above the
+  plant cards. It copies the look of the existing cards in
+  `lib/widgets/crop_cards.dart`: white, round corners, Inter font, dark text.
+  It has a warning icon and text, so color is not the only signal (item 5). The
+  text size is 14, and the text wraps. The width follows the other Home cards.
+- **States (item 9).** Loading: no note, as today. Empty: the usual texts.
+  Damaged entries: the note, above the cards or the usual texts. Success: no
+  note.
+- **Announcement.** One `Semantics` container with `liveRegion: true`, the same
+  as the scan messages in `lib/AddCrop.dart`.
+- **Welcome page.** The words, colors, and spaces stay. The page gets 24 dp of
+  space below the button, plus the bottom system inset, so that the button does
+  not touch the edge of a small phone.
+- **Tabs.** Three items. The style and the colors stay.
+
+### Changes, in order
+
+1. `test/crop_manager_test.dart` — modify — tests for AC1 to AC6 and AC14.
+   Capture the log output in the test zone.
+2. `test/home_page_test.dart` — modify — tests for AC7, AC8, AC9, AC14, and AC15.
+3. `test/app_lockout_test.dart` — modify — tests for AC10 to AC13. Keep the
+   existing assertions.
+4. `lib/CropManager.dart` — modify:
+   - Add a private list with the text of the damaged entries, and a public
+     `damagedCount` getter.
+   - `loadCrops` reads each entry in its own `try`, and catches exceptions and
+     errors. It sets the good list and the damaged list together, with no
+     `await` between them.
+   - `saveCrops` writes the good entries, then the damaged entries.
+   - `clearCrops` also clears the damaged list.
+   - The log lines print counts, sensor IDs, and error types only. Remove
+     `logCropData`, which prints stored plants and has no caller.
+5. `lib/widgets/crop_cards.dart` — modify — add the `DamagedPlantNote` widget. It
+   gets the count.
+6. `lib/HomePage.dart` — modify — show the note when `damagedCount` is more than
+   0. Remove the log line that prints the plants.
+7. `lib/main.dart` — modify — `MyWelcomePage` only. Put the content in a scroll
+   view that is at least as high as the screen. The picture takes the free
+   height, from 200 to 580 dp. The natural height of the picture must not make
+   the page scroll.
+8. `lib/NavigationBar.dart` — modify — remove the "test" item.
+9. `docs/UI-GUIDELINES.md` — modify — remove the known debt entry for the "test"
+   tab.
+
+### Flow
+
+1. The Home page opens and calls `loadCrops`.
+2. The manager divides the stored list into good entries and damaged entries.
+3. The manager notifies the page. The page shows the plants, and the note if the
+   count is more than 0.
+4. An add, an edit, a delete, or a reading calls `saveCrops`. It writes both
+   lists back.
+
+### Out of plan
+
+- All items in "Out of scope".
+- The unused imports and the older lint messages in the changed files.
+
 ## Council status
 - [x] 1 branch
 - [x] 2 spec
 - [x] 2a spec gate, round 1: READY (`docs/reviews/fix-app-lockout-and-lost-plants-atlas-r1.md`)
 - [x] 2a human approval: matthewanavale, 2026-12-24, reviewed commit `adff1b8` (`what-hash` written)
-- [ ] 3 implementation plan
+- [x] 3 implementation plan
 - [ ] 4 failing tests (fail confirmed for the spec's reason)
 - [ ] 5 implement (tests green)
 - [ ] 6 verify (adapter commands green; classify on the diff)
