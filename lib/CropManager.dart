@@ -8,6 +8,15 @@ import 'SensorSource.dart';
 
 class CropDataManager extends ChangeNotifier {
   List<CropData> cropList = [];
+
+  /// The stored entries that cannot be read, with their text unchanged.
+  List<String> _damagedEntries = [];
+
+  /// The number of stored entries that cannot be read.
+  int get damagedCount => _damagedEntries.length;
+
+  // The log must not contain the text of a stored entry. Error messages can
+  // include that text, so log only the type of an error.
   final Logger logger = Logger();
   final SensorSource _source;
 
@@ -42,7 +51,7 @@ class CropDataManager extends ChangeNotifier {
         () => _source.watchNewestDate(id).listen(
               (data) => _onNewestDate(id, data),
               onError: (Object e) {
-                logger.e("Error reading sensor $id: $e");
+                logger.e("Error reading sensor $id: ${e.runtimeType}");
                 _failed.add(id);
               },
               onDone: () => _failed.add(id),
@@ -95,9 +104,9 @@ class CropDataManager extends ChangeNotifier {
         soil: soil,
       );
 
-      logger.d("Updated CropData for $cropID: ${findCropByID(cropID).toJson()}");
+      logger.d("Updated CropData for $cropID");
     } catch (e) {
-      logger.e("Error parsing live data: $e");
+      logger.e("Error parsing live data: ${e.runtimeType}");
     }
   }
 
@@ -134,7 +143,7 @@ class CropDataManager extends ChangeNotifier {
   void addCrop(CropData crop, {bool notify = true}) {
     if (!cropList.any((element) => element.devID == crop.devID)) {
       cropList.add(crop);
-      logger.d('Added crop: ${crop.toJson()}');
+      logger.d('Added crop with ID: ${crop.devID}');
       saveCrops();
       _syncConnections();
       if (notify) notifyListeners();
@@ -159,10 +168,23 @@ class CropDataManager extends ChangeNotifier {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     List<String>? cropsData = prefs.getStringList('crops');
     if (cropsData != null) {
-      cropList = cropsData.map((json) => CropData.fromJson(json)).toList();
-      logger.d('Loaded crops from SharedPreferences: $cropsData');
+      final good = <CropData>[];
+      final damaged = <String>[];
+      for (final entry in cropsData) {
+        try {
+          good.add(CropData.fromJson(entry));
+        } catch (e) {
+          // Also catches errors: a missing field throws a TypeError.
+          damaged.add(entry);
+          logger.w('Could not read a stored crop: ${e.runtimeType}');
+        }
+      }
+      cropList = good;
+      _damagedEntries = damaged;
+      logger.d('Loaded crops from SharedPreferences: ${good.length} good, ${damaged.length} damaged');
     } else {
       cropList = [];
+      _damagedEntries = [];
       logger.d('No crops found in SharedPreferences.');
     }
     notifyListeners();
@@ -174,15 +196,19 @@ class CropDataManager extends ChangeNotifier {
 
   Future<void> saveCrops() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
-    List<String> cropsData = cropList.map((crop) => crop.toJson()).toList();
+    List<String> cropsData = [
+      ...cropList.map((crop) => crop.toJson()),
+      ..._damagedEntries,
+    ];
     await prefs.setStringList('crops', cropsData);
-    logger.d('Saved crops to SharedPreferences: $cropsData');
+    logger.d('Saved crops to SharedPreferences: ${cropsData.length} entries');
   }
 
   Future<void> clearCrops() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     cropList = [];
+    _damagedEntries = [];
     _syncConnections();
     notifyListeners();
     logger.d('Cleared all crops from SharedPreferences and memory.');
@@ -195,13 +221,5 @@ class CropDataManager extends ChangeNotifier {
     }
     _connections.clear();
     super.dispose();
-  }
-
-  void logCropData() {
-    var allCropData = StringBuffer();
-    for (var crop in cropList) {
-      allCropData.writeln(crop.toString());
-    }
-    logger.d(allCropData.toString());
   }
 }
