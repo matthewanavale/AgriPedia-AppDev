@@ -61,6 +61,14 @@ class FuzzyLogic {
     return SoilResult.tooWet;
   }
 
+  /// The raw temperature, humidity, or light text, rounded to a whole number.
+  /// Null if [raw] is not a valid number.
+  static int? wholeReading(String raw) {
+    final value = double.tryParse(raw);
+    if (value == null || !value.isFinite) return null;
+    return value.round();
+  }
+
   static String getHumidityRecommendation(int humidity) {
     if (humidity < 50) {
       return 'Start misting or spraying water.';
@@ -85,7 +93,7 @@ class FuzzyLogic {
   static String getLightRecommendation(int lightIntensity) {
     if (lightIntensity <= 150) {
       return 'Consider increasing exposure to sunlight.';
-    } else if (lightIntensity <= 200) {
+    } else if (lightIntensity < 280) {
       return 'Maintain current lighting level.';
     } else if (lightIntensity >= 280 && lightIntensity <= 350) {
       return 'No lighting adjustments needed.';
@@ -99,7 +107,7 @@ class FuzzyLogic {
   static String getLightStatus(int lightIntensity) {
     if (lightIntensity <= 150) {
       return 'Light intensity is low.';
-    } else if (lightIntensity <= 200) {
+    } else if (lightIntensity < 280) {
       return 'Light intensity is moderate.';
     } else if (lightIntensity >= 280 && lightIntensity <= 350) {
       return 'Light intensity is optimal.';
